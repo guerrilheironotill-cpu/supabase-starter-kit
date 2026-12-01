@@ -235,7 +235,7 @@ export function FreightQuoteEditor({
   const [destination, setDestination] = useState<PlaceForm>(emptyPlace);
   const [loadDetails, setLoadDetails] = useState("");
   const [loadingIncluded, setLoadingIncluded] = useState(false);
-  const [emptyLoad, setEmptyLoad] = useState(true);
+  const [emptyLoad, setEmptyLoad] = useState(false);
   const [sharedLoad, setSharedLoad] = useState(false);
   const [photoNote, setPhotoNote] = useState("");
   const [pickupDate, setPickupDate] = useState("");
@@ -294,7 +294,7 @@ export function FreightQuoteEditor({
     setVehicleTypes(existing?.vehicle_types ?? []);
     setLoadDetails(existing?.load_details ?? "");
     setLoadingIncluded(existing?.loading_included ?? false);
-    setEmptyLoad(existing?.empty_load ?? true);
+    setEmptyLoad(existing?.empty_load ?? false);
     setSharedLoad(existing?.shared_load ?? false);
     setPhotoNote(existing?.photo_note ?? "");
     setPickupDate(existing?.pickup_date ?? pickupDateFromDeadline(deadlineText) ?? "");

@@ -9,6 +9,7 @@ import {
   DialogHeader,
   DialogTitle,
 } from "@/components/ui/dialog";
+import { LinkifiedText } from "@/components/linkified-text";
 import { getPublicFreight } from "@/lib/freight-server";
 import { absoluteUrl } from "@/lib/site-config";
 import { maskMoneyBR, maskPhoneBR } from "@/lib/masks";
@@ -384,7 +385,11 @@ function FreightQuotePage() {
                   </>
                 )}
               </li>
-              {quote.photoNote && <li>📷 {quote.photoNote}</li>}
+              {quote.photoNote && (
+                <li>
+                  📷 <LinkifiedText text={quote.photoNote} />
+                </li>
+              )}
               {weight !== null && (
                 <li>
                   ⚖️ Peso total: <strong>± {weight.toLocaleString("pt-BR")} kg</strong>
