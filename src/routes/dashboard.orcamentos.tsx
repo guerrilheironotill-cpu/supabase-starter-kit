@@ -356,7 +356,13 @@ function DashboardQuotesPage() {
         (!search || haystack.includes(search.toLowerCase()))
       );
     });
-    if (sortKey === "manual") return filtered.sort(compareManualOrder);
+    if (sortKey === "manual") {
+      const isDraft = (o: OrderRow) => normalizeQuoteStatus(o.status) === "rascunho";
+      // Unfinished quotes (drafts) always stay at the top of the list.
+      return filtered.sort(
+        (a, b) => Number(isDraft(b)) - Number(isDraft(a)) || compareManualOrder(a, b),
+      );
+    }
     const direction = sortDirection === "asc" ? 1 : -1;
     return filtered.sort((a, b) => {
       let comparison = 0;
@@ -2312,8 +2318,10 @@ function NewQuoteDialogImpl({
   // A quote that is closed without being saved is kept as a draft ("rascunho").
   const sourceIsDraft = editMode && normalizeQuoteStatus(duplicateSource?.status) === "rascunho";
   const finishedRef = useRef(false);
-  const saveDraftRef = useRef<() => void>(() => {});
-  saveDraftRef.current = () => {
+  // Id of the draft row once it exists, so later saves update it instead of creating another.
+  const draftIdRef = useRef<string | null>(null);
+  const saveDraftRef = useRef<(silent?: boolean) => void>(() => {});
+  saveDraftRef.current = (silent = false) => {
     if (finishedRef.current) return;
     if (editMode && !sourceIsDraft) return;
     const cleanItems = buildCleanItems();
@@ -2326,30 +2334,49 @@ function NewQuoteDialogImpl({
       total,
       notes: buildMetaPayload(),
     };
+    const existingId = draftIdRef.current ?? (sourceIsDraft ? (duplicateSource?.id ?? null) : null);
     void (async () => {
-      const writeStatuses = STATUS_WRITE_CANDIDATES.rascunho;
-      for (const status of writeStatuses) {
+      for (const status of STATUS_WRITE_CANDIDATES.rascunho) {
         const { customer_email: _email, ...withoutEmail } = payload;
-        const attempts =
-          sourceIsDraft && duplicateSource
-            ? [payload, withoutEmail]
-            : [{ ...payload, origin: "manual" }, payload, withoutEmail];
+        const attempts = existingId
+          ? [payload, withoutEmail]
+          : [{ ...payload, origin: "manual" }, payload, withoutEmail];
         for (const attempt of attempts) {
           const query = supabase.from("orders" as never);
-          const { error } =
-            sourceIsDraft && duplicateSource
-              ? await query.update({ ...attempt, status } as never).eq("id", duplicateSource.id)
-              : await query.insert({ ...attempt, status } as never);
-          if (!error) {
-            toast.success("Orçamento salvo como rascunho");
-            return;
+          if (existingId) {
+            const { error } = await query
+              .update({ ...attempt, status } as never)
+              .eq("id", existingId);
+            if (!error) {
+              if (!silent) toast.success("Orçamento salvo como rascunho");
+              void queryClient.invalidateQueries({ queryKey: ["orders"] });
+              return;
+            }
+            console.warn(`[draft save:${status}]`, error.message);
+          } else {
+            const { data, error } = await query
+              .insert({ ...attempt, status } as never)
+              .select("id")
+              .single();
+            if (!error) {
+              draftIdRef.current = (data as unknown as { id: string } | null)?.id ?? null;
+              if (!silent) toast.success("Orçamento salvo como rascunho");
+              void queryClient.invalidateQueries({ queryKey: ["orders"] });
+              return;
+            }
+            console.warn(`[draft save:${status}]`, error.message);
           }
-          console.warn(`[draft save:${status}]`, error.message);
         }
       }
-      toast.error("Não foi possível salvar o rascunho do orçamento");
+      if (!silent) toast.error("Não foi possível salvar o rascunho do orçamento");
     })();
   };
+  // Autosave a few seconds after the last change, so nothing is lost if the tab is closed.
+  const draftSnapshot = JSON.stringify([name, phone, email, items, total, buildMetaPayload()]);
+  useEffect(() => {
+    const timer = window.setTimeout(() => saveDraftRef.current(true), 4000);
+    return () => window.clearTimeout(timer);
+  }, [draftSnapshot]);
   useEffect(() => () => saveDraftRef.current(), []);
 
   const submit = async () => {
@@ -2481,12 +2508,12 @@ function NewQuoteDialogImpl({
       ];
       let orderErr: { message: string } | null = null;
       let orderSaved = false;
-      if (editMode && duplicateSource) {
+      const promoteId = editMode && duplicateSource ? duplicateSource.id : draftIdRef.current;
+      if (promoteId) {
         // Origin describes acquisition and must not change when an existing quote is edited.
         // Saving a draft turns it into a regular open quote.
-        const statusPatch: Record<string, unknown> = sourceIsDraft
-          ? { status: STATUS_WRITE_CANDIDATES.em_aberto[0] }
-          : {};
+        const statusPatch: Record<string, unknown> =
+          sourceIsDraft || !editMode ? { status: STATUS_WRITE_CANDIDATES.em_aberto[0] } : {};
         const updateAttempts: Record<string, unknown>[] = [
           { ...basePayload, ...statusPatch, customer_email: email || null },
           { ...basePayload, ...statusPatch },
@@ -2495,7 +2522,7 @@ function NewQuoteDialogImpl({
           const { error } = await supabase
             .from("orders" as never)
             .update(payload as never)
-            .eq("id", duplicateSource.id);
+            .eq("id", promoteId);
           if (!error) {
             orderErr = null;
             orderSaved = true;
