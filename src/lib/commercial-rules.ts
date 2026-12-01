@@ -6,9 +6,9 @@ export type ProfessionalType =
 
 export const PROFESSIONAL_DISCOUNT = 0.15;
 export const RESELLER_TIERS = [
-  { minimum: 3_000, discount: 0.25 },
-  { minimum: 5_000, discount: 0.3 },
-  { minimum: 10_000, discount: 0.35 },
+  { minimum: 5_000, discount: 0.2 },
+  { minimum: 10_000, discount: 0.25 },
+  { minimum: 20_000, discount: 0.3 },
 ] as const;
 
 export function normalizeLeadInterest(value: string | null | undefined): LeadInterest {
@@ -64,10 +64,9 @@ export function quoteDiscountAmount(
 }
 
 export function resellerDiscountForSubtotal(subtotal: number) {
-  if (subtotal >= 10_000) return 0.35;
-  if (subtotal >= 5_000) return 0.3;
-  if (subtotal >= 3_000) return 0.25;
-  return 0;
+  let discount = 0;
+  for (const tier of RESELLER_TIERS) if (subtotal >= tier.minimum) discount = tier.discount;
+  return discount;
 }
 
 export function authorizedCommercialDiscount(
@@ -79,4 +78,46 @@ export function authorizedCommercialDiscount(
   if (customerType === "professional") return PROFESSIONAL_DISCOUNT;
   if (customerType === "reseller") return resellerDiscountForSubtotal(productSubtotal);
   return 0;
+}
+
+export type ResellerQuantityRow = {
+  quantity: number;
+  /** Reseller discount reached by this quantity (0 when none applies). */
+  discount: number;
+  /** True when the public promotional price is already lower than the discounted price. */
+  promoApplies: boolean;
+  unitPrice: number;
+  total: number;
+};
+
+/**
+ * Progressive reseller table by quantity. The tier is picked from the regular-price subtotal
+ * (quantity x regular price); the promotional price stands when it is lower.
+ * Rows run from 1 unit up to the first quantity that reaches the top tier.
+ */
+export function resellerQuantityTable(
+  regularUnit: number,
+  promoUnit: number,
+  maxRows = 30,
+): ResellerQuantityRow[] {
+  const regular = Number(regularUnit) || 0;
+  const promo = Number(promoUnit) > 0 ? Number(promoUnit) : regular;
+  if (regular <= 0) return [];
+  const topDiscount = RESELLER_TIERS[RESELLER_TIERS.length - 1].discount;
+  const rows: ResellerQuantityRow[] = [];
+  for (let quantity = 1; quantity <= maxRows; quantity += 1) {
+    const discount = resellerDiscountForSubtotal(regular * quantity);
+    const discounted = discountedPrice(regular, discount);
+    const promoApplies = promo <= discounted;
+    const unitPrice = promoApplies ? promo : discounted;
+    rows.push({
+      quantity,
+      discount,
+      promoApplies,
+      unitPrice,
+      total: Math.round(unitPrice * quantity * 100) / 100,
+    });
+    if (discount >= topDiscount) break;
+  }
+  return rows;
 }

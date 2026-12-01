@@ -403,7 +403,13 @@ function drawProductPriceTable(
   // the column itself can stay narrow.
   const priceHeaders: Array<string | [string, string]> =
     variant === "reseller"
-      ? ["Preço final", ["Desc.", "25%"], ["Desc.", "30%"], ["Desc.", "35%"]]
+      ? [
+          "Preço final",
+          ...RESELLER_TIERS.map((tier): [string, string] => [
+            "Desc.",
+            `${Math.round(tier.discount * 100)}%`,
+          ]),
+        ]
       : variant === "professional"
         ? ["Preço final", ["Desc.", "15%"]]
         : ["Preço"];

@@ -50,7 +50,7 @@ import {
 import { toast } from "sonner";
 import { ensureCustomerForApprovedQuote } from "@/lib/customer-conversion";
 import { fetchAttributeTerms } from "@/lib/dashboard-taxonomies";
-import { quoteDiscountAmount } from "@/lib/commercial-rules";
+import { quoteDiscountAmount, resellerQuantityTable } from "@/lib/commercial-rules";
 import { currentPrice, sizeDisplayLabel, validSalePrice } from "@/lib/products";
 import { colorsForFinish, fetchFinishColors } from "@/lib/finish-colors";
 import { FreightQuoteActions } from "@/components/freight-quote-dialog";
@@ -189,6 +189,8 @@ type ItemDraft = {
   price: number;
   /** Regular unit price (extras included); the percentage discount is based on it. */
   regular_price?: number;
+  /** Reseller quote: the PDF shows the progressive-discount table instead of the unit price. */
+  reseller_table?: boolean;
   /** What the piece is (Vasos, Pratos…), shown to carriers in the freight quote. */
   category?: string;
   size_id?: string;
@@ -1398,9 +1400,12 @@ function ShareMenu({
         custom_color?: string | null;
         finish_extra?: number | null;
         color_extra?: number | null;
+        regular_price?: number | null;
+        reseller_table?: boolean;
       }>)
     : [];
   const meta = parseMeta(order.notes);
+  const allResellerTable = items.length > 0 && items.every((i) => i.reseller_table === true);
   const itemsSubtotal = items.reduce(
     (s, i) => s + (Number(i.price) || 0) * (Number(i.quantity) || 0),
     0,
@@ -1511,6 +1516,22 @@ function ShareMenu({
                   : ""
               }<div class="muted"><b>= ${currency(unit)}</b></div>`
             : currency(unit);
+        if (i.reseller_table) {
+          const regularUnit = Number(i.regular_price) > 0 ? Number(i.regular_price) : unit;
+          const tableRows = resellerQuantityTable(regularUnit, unit)
+            .map(
+              (row) =>
+                `<tr><td>${row.quantity} ${row.quantity === 1 ? "unidade" : "unidades"}</td><td>${
+                  row.discount > 0 && !row.promoApplies
+                    ? `${Math.round(row.discount * 100)}%`
+                    : row.promoApplies && unit < regularUnit
+                      ? "Preço promocional"
+                      : "—"
+                }</td><td>${currency(row.unitPrice)}</td><td>${currency(row.total)}</td></tr>`,
+            )
+            .join("");
+          return `<tr><td>${i.name}${attrLine(i)}${i.description ? `<div class="muted">${i.description}</div>` : ""}</td><td colspan="3"><div class="muted" style="margin:0 0 6px;text-align:left;">Condições para revenda: desconto progressivo conforme a quantidade</div><table class="tiers"><thead><tr><th>Quantidade</th><th>Desconto</th><th>Valor unitário</th><th>Total</th></tr></thead><tbody>${tableRows}</tbody></table></td></tr>`;
+        }
         return `<tr><td>${i.name}${attrLine(i)}${i.description ? `<div class="muted">${i.description}</div>` : ""}</td><td>${i.quantity}</td><td>${unitCell}</td><td>${currency(unit * (i.quantity ?? 1))}</td></tr>`;
       })
       .join("");
@@ -1523,7 +1544,9 @@ function ShareMenu({
       ${meta.address ? `<div class="row"><span>Endereço de entrega</span><b style="text-align:right;max-width:60%;white-space:pre-wrap;">${meta.address.replace(/</g, "&lt;")}</b></div>` : ""}
       <div class="row"><span>Data</span><b>${new Date(order.created_at).toLocaleDateString("pt-BR")}</b></div>
     `;
-    const totalsBody = `
+    const totalsBody = allResellerTable
+      ? `${meta.freight ? `<div class="row"><span>Frete${meta.freightNote ? ` <em>(${meta.freightNote})</em>` : ""}</span><b>${currency(meta.freight)}</b></div>` : ""}<div class="muted" style="font-size:12px;color:#888;margin-top:8px;">Valor final conforme a quantidade escolhida.</div>`
+      : `
       <div class="row"><span>Subtotal</span><b>${currency(itemsSubtotal)}</b></div>
       ${discount > 0 ? `<div class="row"><span>${discountLabel}${meta.discountReason ? ` <em>(${meta.discountReason.replace(/</g, "&lt;")})</em>` : ""}</span><b>-${currency(discount)}</b></div>` : ""}
       ${meta.freight ? `<div class="row"><span>Frete${meta.freightNote ? ` <em>(${meta.freightNote})</em>` : ""}</span><b>${currency(meta.freight)}</b></div>` : ""}
@@ -1562,6 +1585,10 @@ function ShareMenu({
   th { font-size: 10px; text-transform: uppercase; letter-spacing: .12em; color: #888; font-weight: 600; border-bottom: 1px solid #ddd; }
   th:last-child, td:last-child { text-align: right; }
   td .muted { color: #888; font-size: 12px; margin-top: 2px; }
+  table.tiers { margin-top: 2px; }
+  table.tiers th, table.tiers td { padding: 6px 4px; }
+  table.tiers th:first-child, table.tiers td:first-child { text-align: left; }
+  table.tiers th, table.tiers td { text-align: right; }
   .foot { margin-top: 40px; padding-top: 20px; border-top: 1px solid #eee; text-align:center; font-size: 11px; color:#888; letter-spacing:.05em; }
   a { color: #111; text-decoration: underline; }
   @media print { .noprint { display: none; } body { padding: 24px; } }
@@ -1914,6 +1941,7 @@ function NewQuoteDialogImpl({
         quantity: Number(item.quantity) || 1,
         price: Number(item.price) || 0,
         regular_price: Number(item.regular_price) > 0 ? Number(item.regular_price) : undefined,
+        reseller_table: item.reseller_table === true,
         category: typeof item.category === "string" ? item.category : undefined,
         size_id: typeof item.size_id === "string" ? item.size_id : undefined,
         size_name: typeof item.size_name === "string" ? item.size_name : undefined,
@@ -2280,6 +2308,7 @@ function NewQuoteDialogImpl({
         quantity: Number(i.quantity) || 1,
         price: Number(i.price) || 0,
         regular_price: i.regular_price && i.regular_price > 0 ? i.regular_price : null,
+        reseller_table: i.reseller_table === true,
         category: i.category?.trim() || null,
         size_id: i.size_id ?? null,
         size_name: i.size_name ?? null,
@@ -3310,6 +3339,21 @@ function NewQuoteDialogImpl({
                         colorExtra={Number(it.color_extra) || 0}
                         quantity={Number(it.quantity) || 0}
                       />
+                      <label className="mt-3 flex cursor-pointer items-start gap-2 text-sm">
+                        <input
+                          type="checkbox"
+                          className="mt-0.5 h-4 w-4"
+                          checked={it.reseller_table === true}
+                          onChange={(e) => updateItem(idx, { reseller_table: e.target.checked })}
+                        />
+                        <span>
+                          Orçamento para revenda
+                          <span className="block text-xs text-muted-foreground">
+                            No PDF, em vez do valor unitário, mostra a tabela de desconto
+                            progressivo por quantidade.
+                          </span>
+                        </span>
+                      </label>
                       <div className="mt-3 flex justify-end">
                         <Button
                           type="button"

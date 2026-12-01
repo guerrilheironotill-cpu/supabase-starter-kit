@@ -1026,9 +1026,9 @@ function CustomerRulesDialog({ variant }: { variant: "professional" | "reseller"
         "O desconto parte do preço regular e não é acumulado com promoções.",
       ]
     : [
-        "25% de desconto entre R$ 3.000 e R$ 4.999,99 em produtos.",
-        "30% entre R$ 5.000 e R$ 9.999,99 e 35% a partir de R$ 10.000.",
-        "O primeiro pedido mínimo é de R$ 3.000; o frete não entra nesse cálculo.",
+        "20% de desconto entre R$ 5.000 e R$ 9.999,99 em produtos.",
+        "25% entre R$ 10.000 e R$ 19.999,99 e 30% a partir de R$ 20.000.",
+        "O primeiro pedido mínimo é de R$ 5.000; o frete não entra nesse cálculo.",
         "A manutenção do perfil exige R$ 6.000 em compras a cada seis meses.",
         "A aprovação e a manutenção do cadastro estão sujeitas à análise comercial.",
       ];
@@ -1127,7 +1127,7 @@ function StepCustomer({
               />
               <CustomerProfileCard
                 title="Revendedor / Lojista"
-                lines={["Cadastro via CNPJ", "Descontos de até 35%", "Compra mínima e recorrência"]}
+                lines={["Cadastro via CNPJ", "Descontos de até 30%", "Compra mínima e recorrência"]}
                 icon={Store}
                 selected={customer.customerType === "reseller"}
                 onSelect={() => setCustomer((c) => ({ ...c, customerType: "reseller" }))}
