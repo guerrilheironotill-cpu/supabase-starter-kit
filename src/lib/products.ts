@@ -281,6 +281,25 @@ export type ProductDetail = ProductWithSizes & {
   product_colors: ProductOption[];
 };
 
+/**
+ * The product's YouTube link lives in its own query so a database without the `video_url`
+ * column yet can never break the product page.
+ */
+export async function fetchProductVideoUrl(slug: string): Promise<string | null> {
+  try {
+    const { data, error } = await supabase
+      .from("products")
+      .select("video_url")
+      .eq("slug", slug)
+      .eq("active", true)
+      .maybeSingle();
+    if (error) return null;
+    return ((data as { video_url?: string | null } | null)?.video_url ?? "").trim() || null;
+  } catch {
+    return null;
+  }
+}
+
 export async function fetchProductBySlug(slug: string): Promise<ProductDetail | null> {
   const withSeo = await supabase
     .from("products")

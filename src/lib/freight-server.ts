@@ -123,6 +123,11 @@ export async function loadPublicFreight(
       image_url: firstImage.get(productIdOf(items[index]) ?? "") ?? null,
     }));
   }
+  // A photo uploaded on the quote itself wins over the catalog photo.
+  quote.items = quote.items.map((item, index) => {
+    const uploaded = items[index]?.photo_url;
+    return uploaded ? { ...item, image_url: absoluteUrl(uploaded) } : item;
+  });
   return { quote };
 }
 

@@ -6,6 +6,7 @@ import { supabase } from "@/integrations/supabase/client";
 import { uploadOptimizedImage } from "@/lib/vps-media";
 import { cn } from "@/lib/utils";
 import { RichTextEditor } from "@/components/rich-text-editor";
+import { parseYouTubeId } from "@/lib/youtube";
 import { fetchProductCategoryOptions } from "@/lib/dashboard-taxonomies";
 import { SET_SIZE_LABEL, SET_SIZE_NAME, productDescriptionToText, slugify } from "@/lib/products";
 import { toast } from "sonner";
@@ -40,6 +41,8 @@ type ProductData = {
   seo_keywords: string[];
   /** Overrides `images` in the catalog PDF's product column when set. */
   pdf_image_url: string | null;
+  /** YouTube link of the product video (written by its own query, see the save flow). */
+  video_url: string | null;
   /** Kit sold at a single price: one size row holds the kit price and total weight. */
   is_set: boolean;
   /** Free-text contents of the kit. */
@@ -159,6 +162,7 @@ function normalizeProduct(row: Partial<ProductData> & { images?: string[] | null
     meta_description: row.meta_description ?? null,
     seo_keywords: row.seo_keywords ?? [],
     pdf_image_url: row.pdf_image_url ?? null,
+    video_url: row.video_url ?? null,
     is_set: row.is_set ?? false,
     set_items: row.set_items ?? null,
   };
@@ -244,7 +248,19 @@ async function fetchEditableProduct(productId: string): Promise<ProductData> {
 
   if (!withSeo.error) {
     if (!withSeo.data) throw new Error("Produto não encontrado.");
-    return normalizeProduct(withSeo.data as Partial<ProductData> & { images?: string[] | null });
+    // Separate query: a database without the video_url column must not break the editor.
+    const video = await supabase
+      .from("products")
+      .select("video_url")
+      .eq("id", productId)
+      .maybeSingle();
+    const videoUrl = video.error
+      ? null
+      : ((video.data as { video_url?: string | null } | null)?.video_url ?? null);
+    return normalizeProduct({
+      ...(withSeo.data as Partial<ProductData> & { images?: string[] | null }),
+      video_url: videoUrl,
+    });
   }
 
   if (!isMissingSeoColumnError(withSeo.error)) throw withSeo.error;
@@ -274,6 +290,7 @@ export function ProductEditorDialog({ productId, onClose, onSaved, mode = "dialo
   const initialSizes = useRef("");
   const initialFinishes = useRef("");
   const initialColors = useRef("");
+  const initialVideoUrl = useRef<string | null>(null);
   const draftReady = useRef(false);
   const [savedSignature, setSavedSignature] = useState<string | null>(null);
   const [draftSavedAt, setDraftSavedAt] = useState<string | null>(null);
@@ -327,6 +344,7 @@ export function ProductEditorDialog({ productId, onClose, onSaved, mode = "dialo
         ]);
         if (cancel) return;
         setProduct(p);
+        initialVideoUrl.current = p.video_url?.trim() || null;
         const loadedSizes = (
           (s.data ?? []) as Array<{
             id: string;
@@ -591,6 +609,21 @@ export function ProductEditorDialog({ productId, onClose, onSaved, mode = "dialo
         );
       }
       await Promise.all(relationUpdates);
+
+      const videoUrl = product.video_url?.trim() || null;
+      if (videoUrl !== initialVideoUrl.current) {
+        const { error: videoError } = await supabase
+          .from("products")
+          .update({ video_url: videoUrl } as never)
+          .eq("id", savedProductId);
+        if (videoError) {
+          toast.error(
+            "O vídeo não foi salvo: a coluna video_url ainda não existe no banco (rode a migração 20261201120000_product_video.sql).",
+          );
+        } else {
+          initialVideoUrl.current = videoUrl;
+        }
+      }
 
       initialSizes.current = sizesSignature(sizes);
       initialFinishes.current = attributesSignature(finishes);
@@ -896,6 +929,19 @@ function BasicTab({
           value={product.description}
           onChange={(html) => setProduct({ ...product, description: html })}
         />
+      </Field>
+      <Field label="Vídeo do YouTube (link)">
+        <input
+          className={inputCls}
+          placeholder="https://www.youtube.com/watch?v=..."
+          value={product.video_url ?? ""}
+          onChange={(e) => setProduct({ ...product, video_url: e.target.value || null })}
+        />
+        {product.video_url && !parseYouTubeId(product.video_url) && (
+          <p className="mt-1 text-xs text-destructive">
+            Link não reconhecido. Use o endereço do vídeo no YouTube (watch, youtu.be ou shorts).
+          </p>
+        )}
       </Field>
       <label className="flex items-start gap-2 text-sm">
         <input

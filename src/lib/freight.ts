@@ -12,6 +12,8 @@ export type FreightItem = {
   product_id?: string | null;
   /** Filled on the server for the public page; never stored. */
   image_url?: string | null;
+  /** Photo uploaded on the quote itself; wins over the catalog photo on the public page. */
+  photo_url?: string | null;
   name: string;
   quantity: number;
   /** What the piece is (Vasos, Pratos, Mesas…), so the load reads "15 vasos e 15 pratos". */
@@ -177,7 +179,7 @@ export function rowToPublic(row: FreightQuoteRow): PublicFreightQuote {
     loadingIncluded: row.loading_included,
     photoNote: row.photo_note,
     hasPhotos: (Array.isArray(row.items) ? row.items : []).some((item) =>
-      Boolean(item.product_id || item.size_id),
+      Boolean(item.photo_url || item.product_id || item.size_id),
     ),
     emptyLoad: row.empty_load,
     sharedLoad: row.shared_load === true,

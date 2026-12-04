@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from "react";
-import { Copy, MessageCircle, Send, Truck } from "lucide-react";
+import { Copy, ImagePlus, MessageCircle, Send, Truck, X } from "lucide-react";
+import { uploadOptimizedImage } from "@/lib/vps-media";
 import { toast } from "sonner";
 import { supabase } from "@/integrations/supabase/client";
 import { Button } from "@/components/ui/button";
@@ -238,6 +239,8 @@ export function FreightQuoteEditor({
   const [emptyLoad, setEmptyLoad] = useState(false);
   const [sharedLoad, setSharedLoad] = useState(false);
   const [photoNote, setPhotoNote] = useState("");
+  const [photos, setPhotos] = useState<Array<string | null>>([]);
+  const [uploadingPhoto, setUploadingPhoto] = useState<number | null>(null);
   const [pickupDate, setPickupDate] = useState("");
   const [pickupFlexible, setPickupFlexible] = useState(true);
   const [notes, setNotes] = useState("");
@@ -297,6 +300,7 @@ export function FreightQuoteEditor({
     setEmptyLoad(existing?.empty_load ?? false);
     setSharedLoad(existing?.shared_load ?? false);
     setPhotoNote(existing?.photo_note ?? "");
+    setPhotos((existing ? existing.items : items).map((item) => item.photo_url ?? null));
     setPickupDate(existing?.pickup_date ?? pickupDateFromDeadline(deadlineText) ?? "");
     setPickupFlexible(existing?.pickup_flexible ?? true);
     setNotes(existing?.notes ?? "");
@@ -313,6 +317,7 @@ export function FreightQuoteEditor({
   const quoteItems = baseItems.map((item, index) => ({
     ...item,
     category: categories[index]?.trim() || null,
+    photo_url: photos[index] ?? item.photo_url ?? null,
     weight_kg: Number(weights[index]?.replace(",", ".")) || null,
   }));
   const totalWeight = totalWeightKg(quoteItems);
@@ -346,6 +351,24 @@ export function FreightQuoteEditor({
       vehicle_types: vehicleTypes,
       items: quoteItems,
     };
+  }
+
+  async function uploadPhoto(index: number, file: File | undefined) {
+    if (!file) return;
+    setUploadingPhoto(index);
+    try {
+      const url = await uploadOptimizedImage(file, "products");
+      touched.current = true;
+      setPhotos((current) => {
+        const next = [...current];
+        next[index] = url;
+        return next;
+      });
+    } catch (error) {
+      toast.error(`Não foi possível enviar a foto: ${(error as Error).message}`);
+    } finally {
+      setUploadingPhoto(null);
+    }
   }
 
   /** Closing the dialog without publishing keeps what was typed as a draft. */
@@ -573,12 +596,54 @@ export function FreightQuoteEditor({
               </datalist>
               {baseItems.map((item, index) => (
                 <div key={index} className="grid items-center gap-2 sm:grid-cols-[1fr_130px_130px]">
-                  <span className="text-sm">
-                    {item.quantity}× {item.name}
-                    {item.size ? (
-                      <span className="text-muted-foreground"> · {item.size}</span>
-                    ) : null}
-                  </span>
+                  <div className="flex items-center gap-2 text-sm">
+                    {photos[index] ? (
+                      <span className="relative shrink-0">
+                        <img
+                          src={photos[index]!}
+                          alt={`Foto de ${item.name}`}
+                          className="h-10 w-10 rounded object-cover"
+                        />
+                        <button
+                          type="button"
+                          aria-label="Remover foto"
+                          onClick={() =>
+                            setPhotos((current) => current.map((p, i) => (i === index ? null : p)))
+                          }
+                          className="absolute -right-1.5 -top-1.5 rounded-full bg-background p-0.5 shadow ring-1 ring-border"
+                        >
+                          <X className="h-3 w-3" />
+                        </button>
+                      </span>
+                    ) : (
+                      <label
+                        title="Enviar foto do produto"
+                        className="inline-flex h-10 w-10 shrink-0 cursor-pointer items-center justify-center rounded border border-dashed text-muted-foreground hover:bg-muted"
+                      >
+                        {uploadingPhoto === index ? (
+                          <span className="text-[10px]">...</span>
+                        ) : (
+                          <ImagePlus className="h-4 w-4" />
+                        )}
+                        <input
+                          type="file"
+                          accept="image/*"
+                          className="sr-only"
+                          disabled={uploadingPhoto !== null}
+                          onChange={(e) => {
+                            void uploadPhoto(index, e.target.files?.[0]);
+                            e.target.value = "";
+                          }}
+                        />
+                      </label>
+                    )}
+                    <span>
+                      {item.quantity}× {item.name}
+                      {item.size ? (
+                        <span className="text-muted-foreground"> · {item.size}</span>
+                      ) : null}
+                    </span>
+                  </div>
                   <Input
                     list="freight-categories"
                     placeholder="Tipo (vasos…)"
@@ -639,7 +704,8 @@ export function FreightQuoteEditor({
             </div>
             <div>
               <Label className="text-xs">
-                Fotos: as fotos dos produtos do catálogo entram sozinhas na página. Aviso opcional
+                Fotos: as do catálogo entram sozinhas; para outros itens, use o botão de foto ao
+                lado do item. Aviso opcional
               </Label>
               <Input
                 placeholder="Ex: Sem foto: os vasos ainda serão produzidos"

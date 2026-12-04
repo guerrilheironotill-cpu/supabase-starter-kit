@@ -273,7 +273,9 @@ export function RichTextEditor({
   onChange,
   minHeightClass = "min-h-[220px]",
 }: RichTextEditorProps) {
-  const lastEmitted = useRef<string | null>(null);
+  // Every value this editor handed to the parent. A re-render that still carries an older one
+  // of them (state lagging behind fast typing/pasting) must never overwrite what was typed.
+  const emitted = useRef<Set<string>>(new Set());
 
   const editor = useEditor({
     immediatelyRender: false,
@@ -302,7 +304,7 @@ export function RichTextEditor({
     },
     onUpdate: ({ editor: current }) => {
       const html = current.isEmpty ? "" : current.getHTML();
-      lastEmitted.current = html;
+      emitted.current.add(html);
       onChange(html);
     },
   });
@@ -311,8 +313,12 @@ export function RichTextEditor({
   useEffect(() => {
     if (!editor) return;
     const incoming = value ?? "";
-    if (incoming === lastEmitted.current) return;
-    lastEmitted.current = incoming;
+    if (emitted.current.has(incoming)) return;
+    // Never replace the text while the person is editing it.
+    if (editor.isFocused) return;
+    const current = editor.isEmpty ? "" : editor.getHTML();
+    if (incoming === current) return;
+    emitted.current.add(incoming);
     editor.commands.setContent(descriptionToEditorHtml(incoming), { emitUpdate: false });
   }, [editor, value]);
 

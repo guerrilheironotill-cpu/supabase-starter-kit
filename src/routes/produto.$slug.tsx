@@ -2,6 +2,7 @@ import { createFileRoute, Link, notFound } from "@tanstack/react-router";
 import { useQuery } from "@tanstack/react-query";
 import {
   fetchProductBySlug,
+  fetchProductVideoUrl,
   productDescriptionToText,
   categorySlug,
   slugify,
@@ -30,6 +31,8 @@ import {
 import { absoluteUrl } from "@/lib/site-config";
 import { fetchAttributeTerms } from "@/lib/dashboard-taxonomies";
 import { descriptionToSafeHtml } from "@/lib/product-description";
+import { parseYouTubeId } from "@/lib/youtube";
+import { YouTubeFacade } from "@/components/youtube-facade";
 import { colorsForFinish, fetchFinishColors, finishColorExtra } from "@/lib/finish-colors";
 import { ConcreteCharacteristicsCallout } from "@/components/concrete-characteristics-callout";
 import { isConcreteProduct } from "@/lib/concrete-characteristics";
@@ -44,9 +47,12 @@ export const Route = createFileRoute("/produto/$slug")({
     tamanho: typeof search.tamanho === "string" ? search.tamanho : undefined,
   }),
   loader: async ({ params }) => {
-    const product = await fetchProductBySlug(params.slug);
+    const [product, videoUrl] = await Promise.all([
+      fetchProductBySlug(params.slug),
+      fetchProductVideoUrl(params.slug),
+    ]);
     if (!product) throw notFound();
-    return { product };
+    return { product, videoUrl };
   },
   head: ({ loaderData }) => ({
     meta: [
@@ -325,7 +331,7 @@ function GalleryImage({
 }
 
 function ProductPage() {
-  const { product: initial } = Route.useLoaderData();
+  const { product: initial, videoUrl } = Route.useLoaderData();
   const { tamanho } = Route.useSearch();
   const { data: product = initial } = useQuery({
     queryKey: ["product", initial.slug],
@@ -568,6 +574,18 @@ function ProductPage() {
                   className="product-richtext text-base leading-relaxed text-primary/80"
                   dangerouslySetInnerHTML={{ __html: descriptionToSafeHtml(p.description) }}
                 />
+              </section>
+            )}
+
+            {videoUrl && parseYouTubeId(videoUrl) && (
+              <section className="mt-8" aria-labelledby="product-video-title">
+                <h2
+                  id="product-video-title"
+                  className="mb-3 font-display text-lg font-semibold text-primary"
+                >
+                  Vídeo do produto
+                </h2>
+                <YouTubeFacade url={videoUrl} title={`Vídeo: ${p.name}`} />
               </section>
             )}
 
