@@ -7,6 +7,15 @@ export const FREIGHT_VEHICLES = [
   "Carro utilitário",
 ] as const;
 
+export type FreightExtraPhoto = { url: string; caption?: string | null };
+
+/** Every extra photo of a quote (kept on its items). */
+export function freightExtraPhotos(items: FreightItem[] | null | undefined): FreightExtraPhoto[] {
+  return (Array.isArray(items) ? items : []).flatMap((item) =>
+    (Array.isArray(item.extra_photos) ? item.extra_photos : []).filter((photo) => photo?.url),
+  );
+}
+
 export type FreightItem = {
   /** Catalog product, used to pull its photo into the public page. */
   product_id?: string | null;
@@ -14,6 +23,11 @@ export type FreightItem = {
   image_url?: string | null;
   /** Photo uploaded on the quote itself; wins over the catalog photo on the public page. */
   photo_url?: string | null;
+  /**
+   * Extra photos of the whole load (unloading place, access…). They are stored on the first
+   * item because the quote table has no column for them; see `freightExtraPhotos`.
+   */
+  extra_photos?: FreightExtraPhoto[] | null;
   name: string;
   quantity: number;
   /** What the piece is (Vasos, Pratos, Mesas…), so the load reads "15 vasos e 15 pratos". */
@@ -50,6 +64,8 @@ export type PublicFreightQuote = {
   loadDetails: string | null;
   loadingIncluded: boolean;
   photoNote: string | null;
+  /** Extra photos of the load (unloading place…). */
+  extraPhotos: FreightExtraPhoto[];
   /** True when the items come from the catalog, so photos are shown automatically. */
   hasPhotos: boolean;
   /** The carrier may combine this load with other cargo. */
@@ -178,6 +194,10 @@ export function rowToPublic(row: FreightQuoteRow): PublicFreightQuote {
     loadDetails: row.load_details,
     loadingIncluded: row.loading_included,
     photoNote: row.photo_note,
+    extraPhotos: freightExtraPhotos(row.items).map((photo) => ({
+      url: photo.url,
+      caption: photo.caption ?? null,
+    })),
     hasPhotos: (Array.isArray(row.items) ? row.items : []).some((item) =>
       Boolean(item.photo_url || item.product_id || item.size_id),
     ),

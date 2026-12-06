@@ -1,8 +1,13 @@
 import { supabase } from "@/integrations/supabase/client";
 
-export type MediaFolder = "products" | "categories" | "finishes" | "colors" | "banners" | "pages" | "projects";
+export type MediaFolder =
+  "products" | "categories" | "finishes" | "colors" | "banners" | "pages" | "projects" | "freight";
 
-export async function uploadOptimizedImage(file: File, folder: MediaFolder, format?: "story"): Promise<string> {
+export async function uploadOptimizedImage(
+  file: File,
+  folder: MediaFolder,
+  format?: "story",
+): Promise<string> {
   const { data } = await supabase.auth.getSession();
   const token = data.session?.access_token;
   if (!token) throw new Error("Sessão administrativa expirada.");

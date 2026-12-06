@@ -366,6 +366,25 @@ function FreightQuotePage() {
                 );
               })}
             </ul>
+            {quote.extraPhotos.length > 0 && (
+              <div className="mt-4 grid grid-cols-2 gap-3 sm:grid-cols-3">
+                {quote.extraPhotos.map((photo) => (
+                  <figure key={photo.url} className="border border-border bg-white">
+                    <img
+                      src={photo.url}
+                      alt={photo.caption || "Foto da carga e do local"}
+                      loading="lazy"
+                      className="aspect-square w-full object-cover"
+                    />
+                    {photo.caption && (
+                      <figcaption className="p-2 text-xs text-muted-foreground">
+                        {photo.caption}
+                      </figcaption>
+                    )}
+                  </figure>
+                ))}
+              </div>
+            )}
           </section>
 
           <section className="mt-6">

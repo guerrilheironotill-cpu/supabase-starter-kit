@@ -28,6 +28,8 @@ import {
   rowToPublic,
   totalUnits,
   totalWeightKg,
+  freightExtraPhotos,
+  type FreightExtraPhoto,
   type FreightItem,
   type FreightQuoteRow,
 } from "@/lib/freight";
@@ -241,6 +243,8 @@ export function FreightQuoteEditor({
   const [photoNote, setPhotoNote] = useState("");
   const [photos, setPhotos] = useState<Array<string | null>>([]);
   const [uploadingPhoto, setUploadingPhoto] = useState<number | null>(null);
+  const [extraPhotos, setExtraPhotos] = useState<FreightExtraPhoto[]>([]);
+  const [uploadingExtra, setUploadingExtra] = useState(false);
   const [pickupDate, setPickupDate] = useState("");
   const [pickupFlexible, setPickupFlexible] = useState(true);
   const [notes, setNotes] = useState("");
@@ -301,6 +305,7 @@ export function FreightQuoteEditor({
     setSharedLoad(existing?.shared_load ?? false);
     setPhotoNote(existing?.photo_note ?? "");
     setPhotos((existing ? existing.items : items).map((item) => item.photo_url ?? null));
+    setExtraPhotos(freightExtraPhotos(existing ? existing.items : items));
     setPickupDate(existing?.pickup_date ?? pickupDateFromDeadline(deadlineText) ?? "");
     setPickupFlexible(existing?.pickup_flexible ?? true);
     setNotes(existing?.notes ?? "");
@@ -318,6 +323,7 @@ export function FreightQuoteEditor({
     ...item,
     category: categories[index]?.trim() || null,
     photo_url: photos[index] ?? item.photo_url ?? null,
+    extra_photos: index === 0 ? extraPhotos : null,
     weight_kg: Number(weights[index]?.replace(",", ".")) || null,
   }));
   const totalWeight = totalWeightKg(quoteItems);
@@ -357,7 +363,7 @@ export function FreightQuoteEditor({
     if (!file) return;
     setUploadingPhoto(index);
     try {
-      const url = await uploadOptimizedImage(file, "products");
+      const url = await uploadOptimizedImage(file, "freight");
       touched.current = true;
       setPhotos((current) => {
         const next = [...current];
@@ -368,6 +374,22 @@ export function FreightQuoteEditor({
       toast.error(`Não foi possível enviar a foto: ${(error as Error).message}`);
     } finally {
       setUploadingPhoto(null);
+    }
+  }
+
+  async function uploadExtraPhotos(files: FileList | null) {
+    if (!files || files.length === 0) return;
+    setUploadingExtra(true);
+    try {
+      for (const file of Array.from(files)) {
+        const url = await uploadOptimizedImage(file, "freight");
+        touched.current = true;
+        setExtraPhotos((current) => [...current, { url, caption: "" }]);
+      }
+    } catch (error) {
+      toast.error(`Não foi possível enviar a foto: ${(error as Error).message}`);
+    } finally {
+      setUploadingExtra(false);
     }
   }
 
@@ -681,6 +703,56 @@ export function FreightQuoteEditor({
                 />
                 Salvar os pesos preenchidos no cadastro dos tamanhos dos produtos
               </label>
+            </fieldset>
+            <fieldset className="space-y-2 rounded-lg border p-3">
+              <legend className="px-1 text-sm font-medium">
+                Outras fotos (local de descarga, acesso…)
+              </legend>
+              {extraPhotos.map((photo, index) => (
+                <div key={photo.url} className="flex items-center gap-2">
+                  <img src={photo.url} alt="" className="h-12 w-12 shrink-0 rounded object-cover" />
+                  <Input
+                    placeholder="Legenda (ex: Local da descarga)"
+                    value={photo.caption ?? ""}
+                    onChange={(e) =>
+                      setExtraPhotos((current) =>
+                        current.map((p, i) =>
+                          i === index ? { ...p, caption: e.target.value } : p,
+                        ),
+                      )
+                    }
+                  />
+                  <button
+                    type="button"
+                    aria-label="Remover foto"
+                    onClick={() =>
+                      setExtraPhotos((current) => current.filter((_, i) => i !== index))
+                    }
+                    className="rounded-full p-1 hover:bg-muted"
+                  >
+                    <X className="h-4 w-4" />
+                  </button>
+                </div>
+              ))}
+              <label className="inline-flex cursor-pointer items-center gap-2 rounded-md border border-dashed px-3 py-2 text-sm text-muted-foreground hover:bg-muted">
+                <ImagePlus className="h-4 w-4" />
+                {uploadingExtra ? "Enviando..." : "Adicionar fotos"}
+                <input
+                  type="file"
+                  accept="image/*"
+                  multiple
+                  className="sr-only"
+                  disabled={uploadingExtra}
+                  onChange={(e) => {
+                    void uploadExtraPhotos(e.target.files);
+                    e.target.value = "";
+                  }}
+                />
+              </label>
+              <p className="text-xs text-muted-foreground">
+                As fotos enviadas aqui são apagadas do servidor 1 mês depois que a cotação for
+                encerrada.
+              </p>
             </fieldset>
             <div>
               <Label className="text-xs">

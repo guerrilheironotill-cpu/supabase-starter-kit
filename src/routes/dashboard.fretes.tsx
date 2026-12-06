@@ -244,6 +244,27 @@ function FreightQuotesPage() {
   const [editing, setEditing] = useState<FreightQuoteRow | null>(null);
   const [editingProposal, setEditingProposal] = useState<Proposal | null>(null);
 
+  // Photos of quotes closed more than a month ago are deleted from the server (at most twice a day).
+  useEffect(() => {
+    const key = "arteno:freight-photos-cleanup";
+    try {
+      const last = Number(window.localStorage.getItem(key)) || 0;
+      if (Date.now() - last < 12 * 60 * 60 * 1000) return;
+      window.localStorage.setItem(key, String(Date.now()));
+    } catch {
+      /* storage unavailable: run anyway */
+    }
+    void (async () => {
+      const { data: session } = await supabase.auth.getSession();
+      const token = session.session?.access_token;
+      if (!token) return;
+      await fetch("/api/freight-photos-cleanup", {
+        method: "POST",
+        headers: { Authorization: `Bearer ${token}` },
+      }).catch(() => undefined);
+    })();
+  }, []);
+
   const { data, isLoading, error } = useQuery({
     queryKey: ["freight-quotes"],
     queryFn: async () => {

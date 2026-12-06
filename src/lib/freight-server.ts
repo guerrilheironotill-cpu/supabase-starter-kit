@@ -33,6 +33,7 @@ export async function loadPublicFreight(
   if (!row || (row.status !== "aberta" && row.status !== "fechada")) return { quote: null };
 
   const quote = rowToPublic(row);
+  quote.extraPhotos = quote.extraPhotos.map((photo) => ({ ...photo, url: absoluteUrl(photo.url) }));
   const items = Array.isArray(row.items) ? row.items : [];
 
   // Closed with a hired carrier: everyone opening the link sees who got the job.

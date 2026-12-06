@@ -68,6 +68,7 @@ import { Route as ApiQuotesRouteImport } from './routes/api/quotes'
 import { Route as ApiProductImageSourcesRouteImport } from './routes/api/product-image-sources'
 import { Route as ApiImgRouteImport } from './routes/api/img'
 import { Route as ApiHealthEnvRouteImport } from './routes/api/health-env'
+import { Route as ApiFreightPhotosCleanupRouteImport } from './routes/api/freight-photos-cleanup'
 import { Route as ApiCatalogLeadRouteImport } from './routes/api/catalog-lead'
 import { Route as ApiAdminOrdersBulkRouteImport } from './routes/api/admin-orders-bulk'
 import { Route as ApiAdminLeadsBulkRouteImport } from './routes/api/admin-leads-bulk'
@@ -383,6 +384,11 @@ const ApiHealthEnvRoute = ApiHealthEnvRouteImport.update({
   path: '/api/health-env',
   getParentRoute: () => rootRouteImport,
 } as any)
+const ApiFreightPhotosCleanupRoute = ApiFreightPhotosCleanupRouteImport.update({
+  id: '/api/freight-photos-cleanup',
+  path: '/api/freight-photos-cleanup',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const ApiCatalogLeadRoute = ApiCatalogLeadRouteImport.update({
   id: '/api/catalog-lead',
   path: '/api/catalog-lead',
@@ -508,6 +514,7 @@ export interface FileRoutesByFullPath {
   '/api/admin-leads-bulk': typeof ApiAdminLeadsBulkRoute
   '/api/admin-orders-bulk': typeof ApiAdminOrdersBulkRoute
   '/api/catalog-lead': typeof ApiCatalogLeadRoute
+  '/api/freight-photos-cleanup': typeof ApiFreightPhotosCleanupRoute
   '/api/health-env': typeof ApiHealthEnvRoute
   '/api/img': typeof ApiImgRoute
   '/api/product-image-sources': typeof ApiProductImageSourcesRoute
@@ -586,6 +593,7 @@ export interface FileRoutesByTo {
   '/api/admin-leads-bulk': typeof ApiAdminLeadsBulkRoute
   '/api/admin-orders-bulk': typeof ApiAdminOrdersBulkRoute
   '/api/catalog-lead': typeof ApiCatalogLeadRoute
+  '/api/freight-photos-cleanup': typeof ApiFreightPhotosCleanupRoute
   '/api/health-env': typeof ApiHealthEnvRoute
   '/api/img': typeof ApiImgRoute
   '/api/product-image-sources': typeof ApiProductImageSourcesRoute
@@ -665,6 +673,7 @@ export interface FileRoutesById {
   '/api/admin-leads-bulk': typeof ApiAdminLeadsBulkRoute
   '/api/admin-orders-bulk': typeof ApiAdminOrdersBulkRoute
   '/api/catalog-lead': typeof ApiCatalogLeadRoute
+  '/api/freight-photos-cleanup': typeof ApiFreightPhotosCleanupRoute
   '/api/health-env': typeof ApiHealthEnvRoute
   '/api/img': typeof ApiImgRoute
   '/api/product-image-sources': typeof ApiProductImageSourcesRoute
@@ -746,6 +755,7 @@ export interface FileRouteTypes {
     | '/api/admin-leads-bulk'
     | '/api/admin-orders-bulk'
     | '/api/catalog-lead'
+    | '/api/freight-photos-cleanup'
     | '/api/health-env'
     | '/api/img'
     | '/api/product-image-sources'
@@ -824,6 +834,7 @@ export interface FileRouteTypes {
     | '/api/admin-leads-bulk'
     | '/api/admin-orders-bulk'
     | '/api/catalog-lead'
+    | '/api/freight-photos-cleanup'
     | '/api/health-env'
     | '/api/img'
     | '/api/product-image-sources'
@@ -902,6 +913,7 @@ export interface FileRouteTypes {
     | '/api/admin-leads-bulk'
     | '/api/admin-orders-bulk'
     | '/api/catalog-lead'
+    | '/api/freight-photos-cleanup'
     | '/api/health-env'
     | '/api/img'
     | '/api/product-image-sources'
@@ -982,6 +994,7 @@ export interface RootRouteChildren {
   ApiAdminLeadsBulkRoute: typeof ApiAdminLeadsBulkRoute
   ApiAdminOrdersBulkRoute: typeof ApiAdminOrdersBulkRoute
   ApiCatalogLeadRoute: typeof ApiCatalogLeadRoute
+  ApiFreightPhotosCleanupRoute: typeof ApiFreightPhotosCleanupRoute
   ApiHealthEnvRoute: typeof ApiHealthEnvRoute
   ApiImgRoute: typeof ApiImgRoute
   ApiProductImageSourcesRoute: typeof ApiProductImageSourcesRoute
@@ -1421,6 +1434,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ApiHealthEnvRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/api/freight-photos-cleanup': {
+      id: '/api/freight-photos-cleanup'
+      path: '/api/freight-photos-cleanup'
+      fullPath: '/api/freight-photos-cleanup'
+      preLoaderRoute: typeof ApiFreightPhotosCleanupRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/api/catalog-lead': {
       id: '/api/catalog-lead'
       path: '/api/catalog-lead'
@@ -1661,6 +1681,7 @@ const rootRouteChildren: RootRouteChildren = {
   ApiAdminLeadsBulkRoute: ApiAdminLeadsBulkRoute,
   ApiAdminOrdersBulkRoute: ApiAdminOrdersBulkRoute,
   ApiCatalogLeadRoute: ApiCatalogLeadRoute,
+  ApiFreightPhotosCleanupRoute: ApiFreightPhotosCleanupRoute,
   ApiHealthEnvRoute: ApiHealthEnvRoute,
   ApiImgRoute: ApiImgRoute,
   ApiProductImageSourcesRoute: ApiProductImageSourcesRoute,
