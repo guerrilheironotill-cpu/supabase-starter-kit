@@ -10,6 +10,7 @@ import {
   DialogTitle,
 } from "@/components/ui/dialog";
 import { LinkifiedText } from "@/components/linkified-text";
+import { PhotoLightbox, type LightboxPhoto } from "@/components/photo-lightbox";
 import { getPublicFreight } from "@/lib/freight-server";
 import { absoluteUrl } from "@/lib/site-config";
 import { maskMoneyBR, maskPhoneBR } from "@/lib/masks";
@@ -112,6 +113,18 @@ function FreightQuotePage() {
   const { token } = Route.useParams();
   const { quote, error: loadError } = Route.useLoaderData();
   const state = loadError ? "error" : quote ? "ready" : "notfound";
+  const [lightboxIndex, setLightboxIndex] = useState<number | null>(null);
+  // Item photos first, then the extra photos, in the order they are shown on the page.
+  const lightboxPhotos: LightboxPhoto[] = quote
+    ? [
+        ...quote.items.flatMap((item) =>
+          item.image_url ? [{ url: item.image_url, caption: item.name }] : [],
+        ),
+        ...quote.extraPhotos,
+      ]
+    : [];
+  const itemPhotoIndex = (itemIndex: number) =>
+    quote ? quote.items.slice(0, itemIndex).filter((item) => item.image_url).length : 0;
   const [formOpen, setFormOpen] = useState(false);
   const [introOpen, setIntroOpen] = useState(false);
   const [sending, setSending] = useState(false);
@@ -330,12 +343,19 @@ function FreightQuotePage() {
                 return (
                   <li key={`${item.name}-${index}`} className="flex items-center gap-4 py-4">
                     {item.image_url ? (
-                      <img
-                        src={item.image_url}
-                        alt={item.name}
-                        loading="lazy"
-                        className="h-24 w-24 shrink-0 border border-border object-cover"
-                      />
+                      <button
+                        type="button"
+                        aria-label={`Ampliar foto: ${item.name}`}
+                        onClick={() => setLightboxIndex(itemPhotoIndex(index))}
+                        className="shrink-0 cursor-zoom-in"
+                      >
+                        <img
+                          src={item.image_url}
+                          alt={item.name}
+                          loading="lazy"
+                          className="h-24 w-24 border border-border object-cover"
+                        />
+                      </button>
                     ) : (
                       <div className="flex h-24 w-24 shrink-0 items-center justify-center border border-dashed border-border bg-muted/40 text-center text-xs font-medium uppercase tracking-wide text-muted-foreground">
                         Sem foto
@@ -368,14 +388,25 @@ function FreightQuotePage() {
             </ul>
             {quote.extraPhotos.length > 0 && (
               <div className="mt-4 grid grid-cols-2 gap-3 sm:grid-cols-3">
-                {quote.extraPhotos.map((photo) => (
+                {quote.extraPhotos.map((photo, photoIndex) => (
                   <figure key={photo.url} className="border border-border bg-white">
-                    <img
-                      src={photo.url}
-                      alt={photo.caption || "Foto da carga e do local"}
-                      loading="lazy"
-                      className="aspect-square w-full object-cover"
-                    />
+                    <button
+                      type="button"
+                      aria-label={`Ampliar foto${photo.caption ? `: ${photo.caption}` : ""}`}
+                      onClick={() =>
+                        setLightboxIndex(
+                          quote.items.filter((item) => item.image_url).length + photoIndex,
+                        )
+                      }
+                      className="block w-full cursor-zoom-in"
+                    >
+                      <img
+                        src={photo.url}
+                        alt={photo.caption || "Foto da carga e do local"}
+                        loading="lazy"
+                        className="aspect-square w-full object-cover"
+                      />
+                    </button>
                     {photo.caption && (
                       <figcaption className="p-2 text-xs text-muted-foreground">
                         {photo.caption}
@@ -603,6 +634,13 @@ function FreightQuotePage() {
           )}
         </div>
       )}
+
+      <PhotoLightbox
+        photos={lightboxPhotos}
+        index={lightboxIndex}
+        onChange={setLightboxIndex}
+        onClose={() => setLightboxIndex(null)}
+      />
     </div>,
   );
 }
