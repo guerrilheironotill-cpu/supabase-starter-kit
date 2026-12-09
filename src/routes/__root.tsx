@@ -116,10 +116,12 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
         rel: "stylesheet",
         href: appCss,
       },
-      { rel: "icon", href: "/favicon-48.png", type: "image/png", sizes: "48x48" },
-      { rel: "icon", href: "/favicon-192.png", type: "image/png", sizes: "192x192" },
-      { rel: "icon", href: "/favicon.png", type: "image/png", sizes: "32x32" },
-      { rel: "apple-touch-icon", href: "/apple-touch-icon.png" },
+      // ?v= makes browsers drop the old cached icon (the previous set was not the Arteno logo).
+      { rel: "icon", href: "/favicon.ico?v=2", sizes: "any" },
+      { rel: "icon", href: "/favicon-48.png?v=2", type: "image/png", sizes: "48x48" },
+      { rel: "icon", href: "/favicon-192.png?v=2", type: "image/png", sizes: "192x192" },
+      { rel: "icon", href: "/favicon.png?v=2", type: "image/png", sizes: "32x32" },
+      { rel: "apple-touch-icon", href: "/apple-touch-icon.png?v=2" },
     ],
     // Freight pages are private working links: no site structured data (SEO).
     scripts: matches.some((m) => m.pathname.startsWith("/frete"))

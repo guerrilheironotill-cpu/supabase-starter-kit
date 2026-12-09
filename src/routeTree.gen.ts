@@ -19,6 +19,7 @@ import { Route as PoliticaDeCookiesRouteImport } from './routes/politica-de-cook
 import { Route as PiasECubasDeConcretoRouteImport } from './routes/pias-e-cubas-de-concreto'
 import { Route as OrcamentoRouteImport } from './routes/orcamento'
 import { Route as MobiliarioUrbanoRouteImport } from './routes/mobiliario-urbano'
+import { Route as MateriaisRouteImport } from './routes/materiais'
 import { Route as InspireSeRouteImport } from './routes/inspire-se'
 import { Route as HealthCacheRouteImport } from './routes/health-cache'
 import { Route as HealthRouteImport } from './routes/health'
@@ -75,6 +76,7 @@ import { Route as ApiAdminLeadsBulkRouteImport } from './routes/api/admin-leads-
 import { Route as ApiAdminLeadsRouteImport } from './routes/api/admin-leads'
 import { Route as ApiAdminCustomersBulkRouteImport } from './routes/api/admin-customers-bulk'
 import { Route as DashboardPaginasIndexRouteImport } from './routes/dashboard.paginas.index'
+import { Route as DashboardPaginasMateriaisRouteImport } from './routes/dashboard.paginas.materiais'
 import { Route as DashboardPaginasHomeRouteImport } from './routes/dashboard.paginas.home'
 import { Route as DashboardEditarProdutoProductIdRouteImport } from './routes/dashboard.editar-produto.$productId'
 import { Route as DashboardEditarPedidoOrderIdRouteImport } from './routes/dashboard.editar-pedido.$orderId'
@@ -135,6 +137,11 @@ const OrcamentoRoute = OrcamentoRouteImport.update({
 const MobiliarioUrbanoRoute = MobiliarioUrbanoRouteImport.update({
   id: '/mobiliario-urbano',
   path: '/mobiliario-urbano',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const MateriaisRoute = MateriaisRouteImport.update({
+  id: '/materiais',
+  path: '/materiais',
   getParentRoute: () => rootRouteImport,
 } as any)
 const InspireSeRoute = InspireSeRouteImport.update({
@@ -419,6 +426,12 @@ const DashboardPaginasIndexRoute = DashboardPaginasIndexRouteImport.update({
   path: '/',
   getParentRoute: () => DashboardPaginasRoute,
 } as any)
+const DashboardPaginasMateriaisRoute =
+  DashboardPaginasMateriaisRouteImport.update({
+    id: '/materiais',
+    path: '/materiais',
+    getParentRoute: () => DashboardPaginasRoute,
+  } as any)
 const DashboardPaginasHomeRoute = DashboardPaginasHomeRouteImport.update({
   id: '/home',
   path: '/home',
@@ -499,6 +512,7 @@ export interface FileRoutesByFullPath {
   '/health': typeof HealthRoute
   '/health-cache': typeof HealthCacheRoute
   '/inspire-se': typeof InspireSeRoute
+  '/materiais': typeof MateriaisRoute
   '/mobiliario-urbano': typeof MobiliarioUrbanoRoute
   '/orcamento': typeof OrcamentoRoute
   '/pias-e-cubas-de-concreto': typeof PiasECubasDeConcretoRoute
@@ -562,6 +576,7 @@ export interface FileRoutesByFullPath {
   '/dashboard/editar-pedido/$orderId': typeof DashboardEditarPedidoOrderIdRoute
   '/dashboard/editar-produto/$productId': typeof DashboardEditarProdutoProductIdRoute
   '/dashboard/paginas/home': typeof DashboardPaginasHomeRoute
+  '/dashboard/paginas/materiais': typeof DashboardPaginasMateriaisRoute
   '/dashboard/paginas/': typeof DashboardPaginasIndexRoute
 }
 export interface FileRoutesByTo {
@@ -578,6 +593,7 @@ export interface FileRoutesByTo {
   '/health': typeof HealthRoute
   '/health-cache': typeof HealthCacheRoute
   '/inspire-se': typeof InspireSeRoute
+  '/materiais': typeof MateriaisRoute
   '/mobiliario-urbano': typeof MobiliarioUrbanoRoute
   '/orcamento': typeof OrcamentoRoute
   '/pias-e-cubas-de-concreto': typeof PiasECubasDeConcretoRoute
@@ -640,6 +656,7 @@ export interface FileRoutesByTo {
   '/dashboard/editar-pedido/$orderId': typeof DashboardEditarPedidoOrderIdRoute
   '/dashboard/editar-produto/$productId': typeof DashboardEditarProdutoProductIdRoute
   '/dashboard/paginas/home': typeof DashboardPaginasHomeRoute
+  '/dashboard/paginas/materiais': typeof DashboardPaginasMateriaisRoute
   '/dashboard/paginas': typeof DashboardPaginasIndexRoute
 }
 export interface FileRoutesById {
@@ -658,6 +675,7 @@ export interface FileRoutesById {
   '/health': typeof HealthRoute
   '/health-cache': typeof HealthCacheRoute
   '/inspire-se': typeof InspireSeRoute
+  '/materiais': typeof MateriaisRoute
   '/mobiliario-urbano': typeof MobiliarioUrbanoRoute
   '/orcamento': typeof OrcamentoRoute
   '/pias-e-cubas-de-concreto': typeof PiasECubasDeConcretoRoute
@@ -721,6 +739,7 @@ export interface FileRoutesById {
   '/dashboard/editar-pedido/$orderId': typeof DashboardEditarPedidoOrderIdRoute
   '/dashboard/editar-produto/$productId': typeof DashboardEditarProdutoProductIdRoute
   '/dashboard/paginas/home': typeof DashboardPaginasHomeRoute
+  '/dashboard/paginas/materiais': typeof DashboardPaginasMateriaisRoute
   '/dashboard/paginas/': typeof DashboardPaginasIndexRoute
 }
 export interface FileRouteTypes {
@@ -740,6 +759,7 @@ export interface FileRouteTypes {
     | '/health'
     | '/health-cache'
     | '/inspire-se'
+    | '/materiais'
     | '/mobiliario-urbano'
     | '/orcamento'
     | '/pias-e-cubas-de-concreto'
@@ -803,6 +823,7 @@ export interface FileRouteTypes {
     | '/dashboard/editar-pedido/$orderId'
     | '/dashboard/editar-produto/$productId'
     | '/dashboard/paginas/home'
+    | '/dashboard/paginas/materiais'
     | '/dashboard/paginas/'
   fileRoutesByTo: FileRoutesByTo
   to:
@@ -819,6 +840,7 @@ export interface FileRouteTypes {
     | '/health'
     | '/health-cache'
     | '/inspire-se'
+    | '/materiais'
     | '/mobiliario-urbano'
     | '/orcamento'
     | '/pias-e-cubas-de-concreto'
@@ -881,6 +903,7 @@ export interface FileRouteTypes {
     | '/dashboard/editar-pedido/$orderId'
     | '/dashboard/editar-produto/$productId'
     | '/dashboard/paginas/home'
+    | '/dashboard/paginas/materiais'
     | '/dashboard/paginas'
   id:
     | '__root__'
@@ -898,6 +921,7 @@ export interface FileRouteTypes {
     | '/health'
     | '/health-cache'
     | '/inspire-se'
+    | '/materiais'
     | '/mobiliario-urbano'
     | '/orcamento'
     | '/pias-e-cubas-de-concreto'
@@ -961,6 +985,7 @@ export interface FileRouteTypes {
     | '/dashboard/editar-pedido/$orderId'
     | '/dashboard/editar-produto/$productId'
     | '/dashboard/paginas/home'
+    | '/dashboard/paginas/materiais'
     | '/dashboard/paginas/'
   fileRoutesById: FileRoutesById
 }
@@ -979,6 +1004,7 @@ export interface RootRouteChildren {
   HealthRoute: typeof HealthRoute
   HealthCacheRoute: typeof HealthCacheRoute
   InspireSeRoute: typeof InspireSeRoute
+  MateriaisRoute: typeof MateriaisRoute
   MobiliarioUrbanoRoute: typeof MobiliarioUrbanoRoute
   OrcamentoRoute: typeof OrcamentoRoute
   PiasECubasDeConcretoRoute: typeof PiasECubasDeConcretoRoute
@@ -1089,6 +1115,13 @@ declare module '@tanstack/react-router' {
       path: '/mobiliario-urbano'
       fullPath: '/mobiliario-urbano'
       preLoaderRoute: typeof MobiliarioUrbanoRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/materiais': {
+      id: '/materiais'
+      path: '/materiais'
+      fullPath: '/materiais'
+      preLoaderRoute: typeof MateriaisRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/inspire-se': {
@@ -1483,6 +1516,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof DashboardPaginasIndexRouteImport
       parentRoute: typeof DashboardPaginasRoute
     }
+    '/dashboard/paginas/materiais': {
+      id: '/dashboard/paginas/materiais'
+      path: '/materiais'
+      fullPath: '/dashboard/paginas/materiais'
+      preLoaderRoute: typeof DashboardPaginasMateriaisRouteImport
+      parentRoute: typeof DashboardPaginasRoute
+    }
     '/dashboard/paginas/home': {
       id: '/dashboard/paginas/home'
       path: '/home'
@@ -1584,11 +1624,13 @@ const DashboardCrmRouteWithChildren = DashboardCrmRoute._addFileChildren(
 
 interface DashboardPaginasRouteChildren {
   DashboardPaginasHomeRoute: typeof DashboardPaginasHomeRoute
+  DashboardPaginasMateriaisRoute: typeof DashboardPaginasMateriaisRoute
   DashboardPaginasIndexRoute: typeof DashboardPaginasIndexRoute
 }
 
 const DashboardPaginasRouteChildren: DashboardPaginasRouteChildren = {
   DashboardPaginasHomeRoute: DashboardPaginasHomeRoute,
+  DashboardPaginasMateriaisRoute: DashboardPaginasMateriaisRoute,
   DashboardPaginasIndexRoute: DashboardPaginasIndexRoute,
 }
 
@@ -1666,6 +1708,7 @@ const rootRouteChildren: RootRouteChildren = {
   HealthRoute: HealthRoute,
   HealthCacheRoute: HealthCacheRoute,
   InspireSeRoute: InspireSeRoute,
+  MateriaisRoute: MateriaisRoute,
   MobiliarioUrbanoRoute: MobiliarioUrbanoRoute,
   OrcamentoRoute: OrcamentoRoute,
   PiasECubasDeConcretoRoute: PiasECubasDeConcretoRoute,

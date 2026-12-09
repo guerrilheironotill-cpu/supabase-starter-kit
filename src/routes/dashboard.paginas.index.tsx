@@ -1,5 +1,5 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
-import { DraftingCompass, Home, ChevronRight } from "lucide-react";
+import { DraftingCompass, Home, Layers, ChevronRight } from "lucide-react";
 import { DashboardSection } from "@/components/dashboard-layout";
 
 export const Route = createFileRoute("/dashboard/paginas/")({
@@ -15,6 +15,12 @@ const PAGES = [
     label: "Home",
     description: "Slider principal, seções e destaques da página inicial.",
     icon: Home,
+  },
+  {
+    to: "/dashboard/paginas/materiais" as const,
+    label: "Materiais",
+    description: "Fotos e vídeos (YouTube) que abrem ao clicar em cada material.",
+    icon: Layers,
   },
   {
     to: "/projetos-personalizados" as const,
