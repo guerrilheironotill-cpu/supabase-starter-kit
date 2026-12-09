@@ -419,6 +419,38 @@ function ProductPage() {
   const selectedSale = selectedSize ? validSalePrice(selectedSize) : null;
   const selectedUnitPrice = (selectedSize ? currentPrice(selectedSize) : 0) + selectedExtras;
 
+  // Lowest and highest extra any finish/color combination adds, so the size table can show the
+  // price range ("280,00 - 380,00") instead of a single price.
+  const extraCombos = finishes.flatMap((finish) => {
+    const options = colorsForFinish(
+      finish.name,
+      colors.map((color) => color.name),
+      finishColors,
+    );
+    return options.length === 0
+      ? [Number(finish.extra_price) || 0]
+      : options.map((option) => (Number(finish.extra_price) || 0) + option.extraPrice);
+  });
+  const minExtra = extraCombos.length > 0 ? Math.min(...extraCombos) : 0;
+  const maxExtra = extraCombos.length > 0 ? Math.max(...extraCombos) : 0;
+  const plainBRL = (value: number) => formatBRL(value).replace(/^R\$\s*/, "");
+  const priceRangeText = (low: number, high: number) =>
+    Math.abs(high - low) < 0.005 ? plainBRL(low) : `${plainBRL(low)} - ${plainBRL(high)}`;
+  const sizePriceNode = (size: (typeof sizes)[number]) => {
+    const current = currentPrice(size);
+    const sale = validSalePrice(size);
+    return (
+      <span className="flex flex-col items-end">
+        {sale && (
+          <span className="text-xs font-normal text-primary/50 line-through">
+            {priceRangeText(Number(size.base_price) + minExtra, Number(size.base_price) + maxExtra)}
+          </span>
+        )}
+        <span>{priceRangeText(current + minExtra, current + maxExtra)}</span>
+      </span>
+    );
+  };
+
   /** Changing the finish changes which colors exist: drop a color that no longer applies. */
   function changeFinish(finish: string) {
     setSelectedFinish(finish);
@@ -633,7 +665,41 @@ function ProductPage() {
                 <h2 className="mb-3 font-display text-lg font-semibold text-primary">
                   Tabela de tamanhos
                 </h2>
-                <div className="bg-white ring-1 ring-primary/10">
+                <ul className="divide-y divide-primary/10 bg-white ring-1 ring-primary/10 sm:hidden">
+                  {sizes.map((s, i) => {
+                    const dims = parseDims(storedDimensions(s));
+                    return (
+                      <li key={s.id} className="flex items-center gap-3 px-4 py-3 text-primary">
+                        <div className="min-w-0 flex-1">
+                          <div className="flex items-baseline gap-2">
+                            <span className="font-semibold">
+                              {storedSizeCode(s, i, sizes.length)}
+                            </span>
+                            <span className="text-xs text-primary/60">Sob Encomenda</span>
+                          </div>
+                          {dims && (
+                            <div className="mt-0.5 text-xs text-primary/70">
+                              Alt. {dims.altura} · Larg. {dims.largura} · Comp. {dims.comprimento}
+                            </div>
+                          )}
+                          <div className="mt-1 text-base font-semibold">
+                            <span className="text-xs font-normal text-primary/60">R$ </span>
+                            {sizePriceNode(s)}
+                          </div>
+                        </div>
+                        <button
+                          type="button"
+                          onClick={() => openProductConfiguration(s.id)}
+                          className="inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-[#2a2f2c] text-white"
+                          aria-label={`Adicionar ${p.name}, tamanho ${storedSizeCode(s, i, sizes.length)}`}
+                        >
+                          <Plus className="h-4 w-4" />
+                        </button>
+                      </li>
+                    );
+                  })}
+                </ul>
+                <div className="hidden bg-white ring-1 ring-primary/10 sm:block">
                   <table className="w-full text-left text-sm">
                     <caption className="sr-only">
                       Tamanhos, dimensões e disponibilidade de {product.name}
@@ -645,7 +711,7 @@ function ProductPage() {
                         <th className="px-4 py-3">Larg.</th>
                         <th className="px-4 py-3">Comp.</th>
                         <th className="px-4 py-3">Estoque</th>
-                        <th className="px-4 py-3 text-right">Preço</th>
+                        <th className="px-4 py-3 text-right">Preço (R$)</th>
                         <th className="px-4 py-3 text-center">
                           <span className="sr-only">Adicionar</span>
                         </th>
@@ -671,16 +737,7 @@ function ProductPage() {
                             </td>
                             <td className="px-4 py-3 text-primary/80">Sob Encomenda</td>{" "}
                             <td className="px-4 py-3 text-right font-semibold whitespace-nowrap">
-                              {validSalePrice(s) ? (
-                                <span className="flex flex-col items-end">
-                                  <span className="text-xs font-normal text-primary/50 line-through">
-                                    {formatBRL(Number(s.base_price))}
-                                  </span>
-                                  <span>{formatBRL(currentPrice(s))}</span>
-                                </span>
-                              ) : (
-                                formatBRL(currentPrice(s))
-                              )}
+                              {sizePriceNode(s)}
                             </td>
                             <td className="px-4 py-3 text-center">
                               <button
@@ -705,6 +762,12 @@ function ProductPage() {
                   </table>
                 </div>
               </div>
+            )}
+
+            {!p.is_set && sizes.length > 0 && (
+              <p className="mt-3 text-sm text-primary/70">
+                Os valores variam de acordo com o acabamento e a cor escolhidos.
+              </p>
             )}
 
             {/* Botões sempre visíveis */}
