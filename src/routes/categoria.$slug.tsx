@@ -3,6 +3,7 @@ import { useQuery } from "@tanstack/react-query";
 import { useMemo, useState } from "react";
 import { PageHero } from "@/components/page-hero";
 import { ProductCard } from "@/components/product-card";
+import { CustomPiecesSection } from "@/components/custom-pieces-section";
 import { AdminEditBar } from "@/components/admin-edit-bar";
 import {
   ProductFilters,
@@ -13,6 +14,7 @@ import {
 import {
   fetchCategories,
   fetchCategoryCover,
+  expandSizeCards,
   fetchProductsWithSizes,
   categorySlug,
   slugify,
@@ -92,6 +94,8 @@ export const Route = createFileRoute("/categoria/$slug")({
   component: CategoryPage,
 });
 
+const CUSTOM_PIECES_CATEGORIES = new Set(["bancos", "mesas", "vasos-de-concreto", "jardineiras"]);
+
 function CategoryPage() {
   const { category, coverImage, products: initialProducts } = Route.useLoaderData();
   const categoryPath = categorySlug(category);
@@ -106,7 +110,7 @@ function CategoryPage() {
   });
 
   const filtered = useMemo(
-    () => (showFilters ? applyFilters(products, filters) : products),
+    () => expandSizeCards(showFilters ? applyFilters(products, filters) : products),
     [products, filters, showFilters],
   );
 
@@ -140,12 +144,13 @@ function CategoryPage() {
           ) : (
             <div className="mt-10 grid grid-cols-2 gap-5 sm:gap-6 lg:grid-cols-3">
               {filtered.map((p, i) => (
-                <ProductCard index={i} key={p.id} product={p} headingLevel="h2" />
+                <ProductCard index={i} key={p.cardKey} product={p} headingLevel="h2" />
               ))}
             </div>
           )}
         </div>
       </section>
+      {CUSTOM_PIECES_CATEGORIES.has(categoryPath) && <CustomPiecesSection category={category} />}
     </>
   );
 }

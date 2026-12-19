@@ -23,6 +23,11 @@ type SizeRow = {
   sale_price: number | null;
   /** Unit weight in kg, used to total the load of freight quotes. */
   weight_kg: number | null;
+  /** Whether this size also gets its own card on listings. */
+  card_on: boolean;
+  card_name: string;
+  /** Photo of the extra listing card ("" = product's first photo). */
+  card_image: string;
   sort_order: number;
 };
 type AttrRow = { id?: string; name: string; sort_order: number };
@@ -232,6 +237,8 @@ const sizesSignature = (rows: SizeRow[]) =>
       base_price: row.base_price,
       sale_price: row.sale_price,
       weight_kg: row.weight_kg,
+      card_name: row.card_on ? row.card_name.trim() : "",
+      card_image: row.card_on ? row.card_image : "",
     })),
   );
 
@@ -353,6 +360,8 @@ export function ProductEditorDialog({ productId, onClose, onSaved, mode = "dialo
             base_price: number;
             sale_price: number | null;
             weight_kg?: number | null;
+            card_name?: string | null;
+            card_image?: string | null;
             sort_order: number;
           }>
         ).map((x, index, all) => {
@@ -369,6 +378,9 @@ export function ProductEditorDialog({ productId, onClose, onSaved, mode = "dialo
             base_price: x.base_price ?? 0,
             sale_price: x.sale_price ?? null,
             weight_kg: x.weight_kg ?? null,
+            card_on: Boolean(x.card_name?.trim()),
+            card_name: x.card_name ?? "",
+            card_image: x.card_image ?? "",
             sort_order: x.sort_order ?? 0,
           };
         });
@@ -427,6 +439,9 @@ export function ProductEditorDialog({ productId, onClose, onSaved, mode = "dialo
           base_price: first?.base_price ?? 0,
           sale_price: first?.sale_price ?? null,
           weight_kg: first?.weight_kg ?? null,
+          card_on: false,
+          card_name: "",
+          card_image: "",
           sort_order: 0,
         },
       ]);
@@ -575,6 +590,8 @@ export function ProductEditorDialog({ productId, onClose, onSaved, mode = "dialo
               base_price: s.base_price,
               sale_price: s.sale_price,
               weight_kg: s.weight_kg,
+              card_name: s.card_on && s.card_name.trim() ? s.card_name.trim() : null,
+              card_image: s.card_on && s.card_name.trim() ? s.card_image || null : null,
               sort_order: i,
             })),
           ),
@@ -754,7 +771,7 @@ export function ProductEditorDialog({ productId, onClose, onSaved, mode = "dialo
                   setItems={(set_items) => setProduct({ ...product, set_items })}
                 />
               ) : (
-                <SizesTab rows={sizes} setRows={setSizes} />
+                <SizesTab rows={sizes} setRows={setSizes} images={product.images} />
               ))}
             {tab === "finishes" && (
               <AttrTab
@@ -1253,6 +1270,9 @@ function KitTab({
     base_price: 0,
     sale_price: null,
     weight_kg: null,
+    card_on: false,
+    card_name: "",
+    card_image: "",
     sort_order: 0,
   };
   const update = (patch: Partial<SizeRow>) => setRow({ ...current, ...patch });
@@ -1308,7 +1328,15 @@ function KitTab({
   );
 }
 
-function SizesTab({ rows, setRows }: { rows: SizeRow[]; setRows: (r: SizeRow[]) => void }) {
+function SizesTab({
+  rows,
+  setRows,
+  images,
+}: {
+  rows: SizeRow[];
+  setRows: (r: SizeRow[]) => void;
+  images: string[];
+}) {
   function update(i: number, patch: Partial<SizeRow>) {
     setRows(rows.map((r, k) => (k === i ? { ...r, ...patch } : r)));
   }
@@ -1319,6 +1347,9 @@ function SizesTab({ rows, setRows }: { rows: SizeRow[]; setRows: (r: SizeRow[]) 
       ...source,
       id: undefined,
       label: source.label.trim() ? `${source.label.trim()} cópia` : "",
+      card_on: false,
+      card_name: "",
+      card_image: "",
       sort_order: i + 1,
     };
     const nextRows = [...rows];
@@ -1433,6 +1464,57 @@ function SizesTab({ rows, setRows }: { rows: SizeRow[]; setRows: (r: SizeRow[]) 
               />
             </Field>
           </div>
+          {i > 0 && (
+            <div className="mt-3 rounded-lg border border-dashed border-border p-3">
+              <label className="flex items-start gap-2 text-sm font-medium text-foreground">
+                <input
+                  type="checkbox"
+                  className="mt-0.5"
+                  checked={r.card_on}
+                  onChange={(e) =>
+                    update(i, {
+                      card_on: e.target.checked,
+                      card_name: r.card_name || r.label.trim(),
+                    })
+                  }
+                />
+                <span>
+                  Mostrar também como card próprio nas listagens
+                  <span className="block text-xs font-normal text-muted-foreground">
+                    O card leva à mesma página do produto, já com este tamanho selecionado. O
+                    primeiro tamanho é sempre o card principal.
+                  </span>
+                </span>
+              </label>
+              {r.card_on && (
+                <div className="mt-3 grid gap-3 sm:grid-cols-2">
+                  <Field label="Nome do card">
+                    <input
+                      type="text"
+                      className={inputCls}
+                      value={r.card_name}
+                      placeholder="Ex.: Mesa Lateral Sintra Baixa"
+                      onChange={(e) => update(i, { card_name: e.target.value })}
+                    />
+                  </Field>
+                  <Field label="Foto do card">
+                    <select
+                      className={inputCls}
+                      value={r.card_image}
+                      onChange={(e) => update(i, { card_image: e.target.value })}
+                    >
+                      <option value="">Primeira foto do produto</option>
+                      {images.map((url, k) => (
+                        <option key={url} value={url}>
+                          Foto {k + 1}
+                        </option>
+                      ))}
+                    </select>
+                  </Field>
+                </div>
+              )}
+            </div>
+          )}
           {!r.height && !r.width && !r.length && r.name && (
             <p className="mt-2 text-xs text-muted-foreground">
               Tamanho atual: {r.name}. Preencha as três medidas para padronizar.
@@ -1454,6 +1536,9 @@ function SizesTab({ rows, setRows }: { rows: SizeRow[]; setRows: (r: SizeRow[]) 
               base_price: 0,
               sale_price: null,
               weight_kg: null,
+              card_on: false,
+              card_name: "",
+              card_image: "",
               sort_order: rows.length,
             },
           ])

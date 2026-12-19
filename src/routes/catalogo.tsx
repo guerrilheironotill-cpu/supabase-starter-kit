@@ -4,7 +4,7 @@ import { useMemo, useState } from "react";
 import { Flower2, Sprout, Armchair, Palette } from "lucide-react";
 import { PageHero } from "@/components/page-hero";
 import { ProductCard } from "@/components/product-card";
-import { fetchCategories, fetchProductsWithSizes, slugify } from "@/lib/products";
+import { expandSizeCards, fetchCategories, fetchProductsWithSizes, slugify } from "@/lib/products";
 import { cn } from "@/lib/utils";
 import { absoluteUrl } from "@/lib/site-config";
 
@@ -88,9 +88,11 @@ function CatalogoPage() {
 
   const filtered = useMemo(
     () =>
-      selectedCategories.length === 0
-        ? products
-        : products.filter((product) => selectedCategories.includes(product.category)),
+      expandSizeCards(
+        selectedCategories.length === 0
+          ? products
+          : products.filter((product) => selectedCategories.includes(product.category)),
+      ),
     [products, selectedCategories],
   );
 
@@ -155,7 +157,7 @@ function CatalogoPage() {
           ) : (
             <div className="mt-10 grid grid-cols-2 gap-5 sm:gap-6 lg:grid-cols-3">
               {filtered.map((product, index) => (
-                <ProductCard index={index} key={product.id} product={product} headingLevel="h2" />
+                <ProductCard index={index} key={product.cardKey} product={product} headingLevel="h2" />
               ))}
             </div>
           )}

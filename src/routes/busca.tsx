@@ -3,7 +3,7 @@ import { useQuery } from "@tanstack/react-query";
 import { z } from "zod";
 import { PageHero } from "@/components/page-hero";
 import { ProductCard } from "@/components/product-card";
-import { fetchProductsWithSizes } from "@/lib/products";
+import { expandSizeCards, fetchProductsWithSizes } from "@/lib/products";
 
 const searchSchema = z.object({
   q: z.string().catch("").default(""),
@@ -76,9 +76,9 @@ function SearchPage() {
                 </p>
               ) : (
                 <div className="mt-10 grid grid-cols-2 gap-5 sm:gap-6 lg:grid-cols-3">
-                  {products.map((p, i) => (
+                  {expandSizeCards(products).map((p, i) => (
                     <ProductCard index={i}
-                      key={p.id}
+                      key={p.cardKey}
                       product={p}
                     />
                   ))}

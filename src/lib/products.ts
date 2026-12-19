@@ -101,6 +101,9 @@ export type ProductSize = {
   base_price: number;
   sale_price: number | null;
   sort_order: number;
+  /** When set, this size also gets its own card on listings (same product page). */
+  card_name?: string | null;
+  card_image?: string | null;
 };
 
 export type ProductOption = {
@@ -229,7 +232,7 @@ export async function fetchProductsWithSizes(params: {
   let q = supabase
     .from("products")
     .select(
-      "id, slug, name, category, images, description, is_set, set_items, product_sizes(id, product_id, name, size, base_price, sale_price, sort_order), product_finishes(id, name, sort_order), product_colors(id, name, sort_order)",
+      "id, slug, name, category, images, description, is_set, set_items, product_sizes(id, product_id, name, size, base_price, sale_price, sort_order, card_name, card_image), product_finishes(id, name, sort_order), product_colors(id, name, sort_order)",
     )
     .eq("active", true);
 
@@ -346,4 +349,43 @@ export function parseDims(str: string): {
     largura: `${dims[2]}cm`,
     comprimento: `${dims[3]}cm`,
   };
+}
+
+export type ListingCardProduct<T extends Product = Product> = T & {
+  /** Unique React key: a product can appear in more than one card. */
+  cardKey: string;
+  /** Size the card opens on the product page (undefined = the product's default size). */
+  cardSizeId?: string;
+};
+
+/**
+ * Listings show one card per product, plus one extra card for every size (after the
+ * first) that has a card name. The extra card has its own name/photo/price but links to
+ * the same product page, opened on that size; the main card drops that size from its
+ * price range.
+ */
+export function expandSizeCards<T extends Product>(products: T[]): ListingCardProduct<T>[] {
+  return products.flatMap((product) => {
+    const sizes = [...(product.product_sizes ?? [])].sort((a, b) => a.sort_order - b.sort_order);
+    const extras = sizes.slice(1).filter((size) => size.card_name?.trim());
+    if (extras.length === 0) return [{ ...product, cardKey: product.id }];
+    const main: ListingCardProduct<T> = {
+      ...product,
+      cardKey: product.id,
+      product_sizes: sizes.filter((size) => !extras.includes(size)),
+    };
+    const extraCards = extras.map((size): ListingCardProduct<T> => {
+      const image = size.card_image?.trim();
+      const images = product.images ?? [];
+      return {
+        ...product,
+        name: size.card_name!.trim(),
+        images: image ? [image, ...images.filter((item) => item !== image)] : images,
+        product_sizes: [size],
+        cardKey: `${product.id}:${size.id}`,
+        cardSizeId: size.id,
+      };
+    });
+    return [main, ...extraCards];
+  });
 }

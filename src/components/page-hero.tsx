@@ -11,10 +11,14 @@ type Props = {
   image?: string;
 };
 
-export function PageHero({ title, eyebrow, count, crumbs = [], image }: Props) {
+// Imagem usada quando a página não informa uma foto de fundo (trocar quando o Felipe escolher outra).
+const DEFAULT_HERO_IMAGE = "/images/mobiliario-urbano/hero-praca-v1.webp";
+
+export function PageHero({ title, eyebrow, count, crumbs = [], image: imageProp }: Props) {
+  const image = imageProp || DEFAULT_HERO_IMAGE;
   return (
     <section className="relative w-full px-4 sm:px-8 lg:px-[50px]">
-      <div className="relative h-[38vh] min-h-[280px] w-full overflow-hidden rounded-3xl bg-primary">
+      <div className="relative h-[38vh] min-h-[280px] w-full overflow-hidden rounded-3xl bg-neutral-800">
         {image && (
           <img
             width={1920}

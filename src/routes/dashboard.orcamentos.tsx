@@ -205,6 +205,8 @@ type ItemDraft = {
   height?: string;
   width?: string;
   length?: string;
+  /** Packed unit weight in kg (used by the freight quote); overrides the catalog weight. */
+  weight_kg?: string;
 };
 
 type QuoteStatus = "rascunho" | "em_aberto" | "aprovado" | "nao_aprovado";
@@ -986,6 +988,7 @@ function StatusSelect({ order }: { order: OrderRow }) {
             height?: number | null;
             width?: number | null;
             length?: number | null;
+            weight_kg?: number | null;
           }>)
         : [];
       const email = order.customer_email ?? null;
@@ -1105,6 +1108,7 @@ function StatusSelect({ order }: { order: OrderRow }) {
             height: i.height ?? null,
             width: i.width ?? null,
             length: i.length ?? null,
+            weight_kg: i.weight_kg ?? null,
           },
         }));
         const { error: iErr } = await supabase
@@ -1286,6 +1290,7 @@ type FreightSourceItem = {
   height?: number | string | null;
   width?: number | string | null;
   length?: number | string | null;
+  weight_kg?: number | string | null;
 };
 
 /**
@@ -1313,7 +1318,9 @@ function toFreightItems(items: FreightSourceItem[], products: ProductFull[]) {
               sizeDisplayLabel(s, index, sizes.length).toLocaleLowerCase("pt-BR") === wanted),
         ) ??
         (sizes.length === 1 ? sizes[0] : undefined);
-      const weight = size?.weight_kg ?? null;
+      // Weight typed in the quote wins over the catalog one.
+      const typedWeight = Number(i.weight_kg) > 0 ? Number(i.weight_kg) : null;
+      const weight = typedWeight ?? size?.weight_kg ?? null;
       return {
         product_id: i.product_id ?? null,
         name: i.name,
@@ -1326,7 +1333,7 @@ function toFreightItems(items: FreightSourceItem[], products: ProductFull[]) {
         length: Number(i.length) || null,
         size_id: size?.id ?? null,
         weight_kg: weight,
-        catalog_weight_kg: weight,
+        catalog_weight_kg: size?.weight_kg ?? null,
       };
     });
 }
@@ -1396,6 +1403,7 @@ function ShareMenu({
         height?: number | null;
         width?: number | null;
         length?: number | null;
+        weight_kg?: number | null;
         custom_finish?: string | null;
         custom_color?: string | null;
         finish_extra?: number | null;
@@ -1854,7 +1862,7 @@ function DimensionFields({
           Estas medidas alteram somente este orçamento e não modificam o produto cadastrado.
         </p>
       )}
-      <div className="grid grid-cols-3 gap-2">
+      <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">
         <div>
           <Label className="text-xs">Altura (cm)</Label>
           <Input
@@ -1886,6 +1894,17 @@ function DimensionFields({
             placeholder="0"
             value={item.length ?? ""}
             onChange={(event) => onChange({ length: event.target.value })}
+          />
+        </div>
+        <div>
+          <Label className="text-xs">Peso embalado (kg)</Label>
+          <Input
+            type="number"
+            min={0}
+            step="0.1"
+            placeholder="0"
+            value={item.weight_kg ?? ""}
+            onChange={(event) => onChange({ weight_kg: event.target.value })}
           />
         </div>
       </div>
@@ -1955,6 +1974,7 @@ function NewQuoteDialogImpl({
         height: item.height == null ? "" : String(item.height),
         width: item.width == null ? "" : String(item.width),
         length: item.length == null ? "" : String(item.length),
+        weight_kg: item.weight_kg == null ? "" : String(item.weight_kg),
       }))
     : [];
   const [name, setName] = useState(duplicateSource?.customer_name ?? "");
@@ -2321,6 +2341,7 @@ function NewQuoteDialogImpl({
         height: i.height?.trim() ? Number(i.height) : null,
         width: i.width?.trim() ? Number(i.width) : null,
         length: i.length?.trim() ? Number(i.length) : null,
+        weight_kg: i.weight_kg?.trim() ? Number(i.weight_kg) : null,
       }));
 
   const buildMetaPayload = () =>
@@ -2349,12 +2370,15 @@ function NewQuoteDialogImpl({
   const finishedRef = useRef(false);
   // Id of the draft row once it exists, so later saves update it instead of creating another.
   const draftIdRef = useRef<string | null>(null);
-  const saveDraftRef = useRef<(silent?: boolean) => void>(() => {});
-  saveDraftRef.current = (silent = false) => {
-    if (finishedRef.current) return;
-    if (editMode && !sourceIsDraft) return;
+  const saveDraftRef = useRef<(silent?: boolean, force?: boolean) => Promise<boolean>>(
+    async () => false,
+  );
+  // `force` is the manual "Salvar como rascunho": it also turns an open quote back into a draft.
+  saveDraftRef.current = async (silent = false, force = false) => {
+    if (finishedRef.current) return false;
+    if (editMode && !sourceIsDraft && !force) return false;
     const cleanItems = buildCleanItems();
-    if (!name.trim() && !phone.trim() && !email.trim() && cleanItems.length === 0) return;
+    if (!name.trim() && !phone.trim() && !email.trim() && cleanItems.length === 0) return false;
     const payload: Record<string, unknown> = {
       customer_name: name.trim() || "Sem nome",
       customer_phone: phone || null,
@@ -2363,8 +2387,10 @@ function NewQuoteDialogImpl({
       total,
       notes: buildMetaPayload(),
     };
-    const existingId = draftIdRef.current ?? (sourceIsDraft ? (duplicateSource?.id ?? null) : null);
-    void (async () => {
+    const existingId =
+      draftIdRef.current ??
+      (sourceIsDraft || (force && editMode) ? (duplicateSource?.id ?? null) : null);
+    return (async () => {
       for (const status of STATUS_WRITE_CANDIDATES.rascunho) {
         const { customer_email: _email, ...withoutEmail } = payload;
         const attempts = existingId
@@ -2379,7 +2405,7 @@ function NewQuoteDialogImpl({
             if (!error) {
               if (!silent) toast.success("Orçamento salvo como rascunho");
               void queryClient.invalidateQueries({ queryKey: ["orders"] });
-              return;
+              return true;
             }
             console.warn(`[draft save:${status}]`, error.message);
           } else {
@@ -2391,14 +2417,24 @@ function NewQuoteDialogImpl({
               draftIdRef.current = (data as unknown as { id: string } | null)?.id ?? null;
               if (!silent) toast.success("Orçamento salvo como rascunho");
               void queryClient.invalidateQueries({ queryKey: ["orders"] });
-              return;
+              return true;
             }
             console.warn(`[draft save:${status}]`, error.message);
           }
         }
       }
       if (!silent) toast.error("Não foi possível salvar o rascunho do orçamento");
+      return false;
     })();
+  };
+  const saveAsDraft = async () => {
+    setSaving(true);
+    const ok = await saveDraftRef.current(false, true);
+    setSaving(false);
+    if (ok) {
+      finishedRef.current = true;
+      onCreated();
+    }
   };
   // Autosave a few seconds after the last change, so nothing is lost if the tab is closed.
   const draftSnapshot = JSON.stringify([name, phone, email, items, total, buildMetaPayload()]);
@@ -2406,7 +2442,12 @@ function NewQuoteDialogImpl({
     const timer = window.setTimeout(() => saveDraftRef.current(true), 4000);
     return () => window.clearTimeout(timer);
   }, [draftSnapshot]);
-  useEffect(() => () => saveDraftRef.current(), []);
+  useEffect(
+    () => () => {
+      void saveDraftRef.current();
+    },
+    [],
+  );
 
   const submit = async () => {
     if (!name.trim()) {
@@ -3038,6 +3079,7 @@ function NewQuoteDialogImpl({
                                       height: undefined,
                                       width: undefined,
                                       length: undefined,
+                                      weight_kg: undefined,
                                       price: 0,
                                     });
                                   }}
@@ -3066,6 +3108,7 @@ function NewQuoteDialogImpl({
                                               height: undefined,
                                               width: undefined,
                                               length: undefined,
+                                              weight_kg: undefined,
                                               price: 0,
                                             })
                                           }
@@ -3106,6 +3149,7 @@ function NewQuoteDialogImpl({
                                         height: undefined,
                                         width: undefined,
                                         length: undefined,
+                                        weight_kg: undefined,
                                         price: 0,
                                         regular_price: undefined,
                                       })
@@ -3490,6 +3534,9 @@ function NewQuoteDialogImpl({
             Voltar
           </Button>
         )}
+        <Button variant="outline" type="button" onClick={saveAsDraft} disabled={saving}>
+          Salvar como rascunho
+        </Button>
         {step < 3 ? (
           <Button type="button" onClick={() => setStep((s) => (s + 1) as 1 | 2 | 3)}>
             Próximo

@@ -136,7 +136,7 @@ function SwatchGrid({
   subtitle: string;
 }) {
   return (
-    <div className={"grid grid-cols-3 items-start gap-4 sm:grid-cols-4 sm:gap-5 xl:grid-cols-6"}>
+    <div className={"grid grid-cols-3 items-start gap-5 sm:grid-cols-4 sm:gap-7 xl:grid-cols-6"}>
       {items.map((s) => (
         <SwatchCard key={s.name} swatch={s} group={group} subtitle={subtitle} />
       ))}
@@ -154,9 +154,9 @@ function SubSection({
   children: React.ReactNode;
 }) {
   return (
-    <div id={id} className="scroll-mt-28 pt-8">
+    <div id={id} className="scroll-mt-28 pt-14">
       <h3 className="font-display text-2xl text-primary sm:text-3xl">{title}</h3>
-      <div className="mt-4 space-y-5 text-[15px] leading-relaxed text-primary/80">{children}</div>
+      <div className="mt-5 space-y-7 text-[15px] leading-8 text-primary/80">{children}</div>
     </div>
   );
 }
@@ -173,7 +173,7 @@ function InfoBlock({
   advantages: string[];
 }) {
   return (
-    <div className="mt-10 grid gap-4 sm:grid-cols-2">
+    <div className="mt-14 grid gap-6 sm:grid-cols-2">
       <InfoCard title="Onde usamos">
         <BulletList items={uses} />
       </InfoCard>
@@ -192,8 +192,8 @@ function InfoBlock({
 
 function InfoCard({ title, children }: { title: string; children: React.ReactNode }) {
   return (
-    <div className="rounded-2xl bg-secondary/15 p-5 text-sm leading-relaxed text-primary/85">
-      <h4 className="mb-2 text-[11px] font-semibold uppercase tracking-[0.25em] text-primary">
+    <div className="rounded-2xl bg-secondary/15 p-7 text-sm leading-7 text-primary/85">
+      <h4 className="mb-4 text-[11px] font-semibold uppercase tracking-[0.25em] text-primary">
         {title}
       </h4>
       {children}
@@ -203,7 +203,7 @@ function InfoCard({ title, children }: { title: string; children: React.ReactNod
 
 function BulletList({ items }: { items: string[] }) {
   return (
-    <ul className="space-y-1.5">
+    <ul className="space-y-2.5">
       {items.map((i) => (
         <li key={i} className="flex gap-2">
           <span className="mt-2 h-1.5 w-1.5 shrink-0 rounded-full bg-secondary" />
@@ -228,13 +228,13 @@ function MaterialSection({
   children: React.ReactNode;
 }) {
   return (
-    <section id={id} className="scroll-mt-28 border-b border-primary/10 pb-14 pt-10 first:pt-0">
+    <section id={id} className="scroll-mt-28 border-b border-primary/10 pb-20 pt-16 first:pt-0">
       <ScrollReveal>
         <span className="text-[10px] font-semibold uppercase tracking-[0.35em] text-primary/60">
           {eyebrow}
         </span>
         <h2 className="mt-2 font-display text-4xl text-primary sm:text-5xl">{title}</h2>
-        <p className="mt-4 max-w-3xl text-base leading-relaxed text-primary/80">{intro}</p>
+        <p className="mt-6 max-w-3xl text-base leading-8 text-primary/80">{intro}</p>
       </ScrollReveal>
       {children}
     </section>
@@ -380,6 +380,7 @@ function MateriaisPage() {
         title="Materiais"
         eyebrow="Do que as nossas peças são feitas"
         crumbs={[{ label: "Home", to: "/" }, { label: "Materiais" }]}
+        image="/materiais/hero.webp"
       />
 
       <div className="mx-auto max-w-[1400px] px-4 pb-24 pt-10 sm:px-8 lg:grid lg:grid-cols-[220px_1fr] lg:gap-14 lg:px-[50px]">
@@ -465,7 +466,7 @@ function MateriaisPage() {
             title="Madeira"
             intro="Madeiras escolhidas para uso externo e fáceis de encontrar na região da Grande Florianópolis. Combinam com o concreto e o ferro em bancos, mesas e tampos."
           >
-            <div className="mt-8 grid gap-6 sm:grid-cols-2 xl:grid-cols-3">
+            <div className="mt-10 grid gap-8 sm:grid-cols-2 xl:grid-cols-3">
               {WOODS.map((w) => (
                 <ScrollReveal key={w.name}>
                   <button
@@ -483,13 +484,13 @@ function MateriaisPage() {
                     />
                     <div className="p-5">
                       <h3 className="font-display text-xl text-primary">{w.name}</h3>
-                      <p className="mt-2 text-sm leading-relaxed text-primary/75">{w.text}</p>
+                      <p className="mt-3 text-sm leading-7 text-primary/75">{w.text}</p>
                     </div>
                   </button>
                 </ScrollReveal>
               ))}
             </div>
-            <p className="mt-6 text-sm text-primary/60">
+            <p className="mt-8 text-sm leading-7 text-primary/60">
               Madeira é natural: veios e tons variam de peça para peça e o tempo pode causar
               pequenas rachaduras. Manutenção periódica é necessária. Trabalhamos com madeira de
               origem legal (DOF/FSC). Cores das amostras ilustrativas.
@@ -546,7 +547,7 @@ function MateriaisPage() {
                     className="cursor-zoom-in rounded-2xl border border-primary/10 bg-white p-5 text-left transition-transform duration-300 hover:-translate-y-1"
                   >
                     <h4 className="font-display text-lg text-primary">{p.name}</h4>
-                    <p className="mt-2 text-sm leading-relaxed text-primary/75">{p.text}</p>
+                    <p className="mt-3 text-sm leading-7 text-primary/75">{p.text}</p>
                   </button>
                 ))}
               </div>

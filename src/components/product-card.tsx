@@ -2,12 +2,12 @@ import { Link } from "@tanstack/react-router";
 import { ArrowUpRight, ChevronLeft, ChevronRight } from "lucide-react";
 import { useEffect, useRef, useState, type MouseEvent } from "react";
 import { responsiveImage } from "@/lib/img";
-import { formatBRL, productPriceRange, type Product } from "@/lib/products";
+import { formatBRL, productPriceRange, type ListingCardProduct, type Product } from "@/lib/products";
 
 const CARD_SIZES = "(min-width: 1280px) 300px, (min-width: 640px) 33vw, 50vw";
 
 type Props = {
-  product: Product;
+  product: Product | ListingCardProduct;
   index?: number;
   variant?: "default" | "home";
   /** "h2" on listing pages whose only heading above the cards is the H1. */
@@ -21,6 +21,7 @@ export function ProductCard({
   headingLevel = "h3",
 }: Props) {
   const Heading = headingLevel;
+  const cardSizeId = "cardSizeId" in product ? product.cardSizeId : undefined;
   const images = (product.images ?? []).filter(Boolean);
   const [imageIndex, setImageIndex] = useState(0);
   const [previousImage, setPreviousImage] = useState<string | null>(null);
@@ -118,7 +119,7 @@ export function ProductCard({
         <Link
           to="/produto/$slug"
           params={{ slug: product.slug }}
-          search={{ tamanho: undefined }}
+          search={{ tamanho: cardSizeId }}
           aria-label={`Ver produto ${product.name}`}
           className="absolute inset-0 z-10"
         />
@@ -162,7 +163,7 @@ export function ProductCard({
       <Link
         to="/produto/$slug"
         params={{ slug: product.slug }}
-        search={{ tamanho: undefined }}
+        search={{ tamanho: cardSizeId }}
         className="block"
       >
         <Heading className="mt-4 font-display text-lg font-semibold text-primary sm:text-xl">
