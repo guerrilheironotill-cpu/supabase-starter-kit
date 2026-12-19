@@ -229,27 +229,33 @@ export async function fetchProductsWithSizes(params: {
   category?: string;
   search?: string;
 }): Promise<ProductWithSizes[]> {
-  let q = supabase
-    .from("products")
-    .select(
-      "id, slug, name, category, images, description, is_set, set_items, product_sizes(id, product_id, name, size, base_price, sale_price, sort_order, card_name, card_image), product_finishes(id, name, sort_order), product_colors(id, name, sort_order)",
-    )
-    .eq("active", true);
-
+  let matchedCategory: string | null = null;
   if (params.category) {
-    const matchedCategory = await resolveCategoryBySlug(params.category);
+    matchedCategory = await resolveCategoryBySlug(params.category);
     if (!matchedCategory) return [];
-    q = q.eq("category", matchedCategory);
   }
 
-  if (params.search) q = q.ilike("name", `%${params.search}%`);
+  const run = (sizeColumns: string) => {
+    let q = supabase
+      .from("products")
+      .select(
+        `id, slug, name, category, images, description, is_set, set_items, product_sizes(${sizeColumns}), product_finishes(id, name, sort_order), product_colors(id, name, sort_order)`,
+      )
+      .eq("active", true);
+    if (matchedCategory) q = q.eq("category", matchedCategory);
+    if (params.search) q = q.ilike("name", `%${params.search}%`);
+    return matchedCategory
+      ? q.order("created_at", { ascending: false }).order("name")
+      : q.order("name");
+  };
 
-  const orderedQuery = params.category
-    ? q.order("created_at", { ascending: false }).order("name")
-    : q.order("name");
-  const { data, error } = await orderedQuery;
+  const baseColumns = "id, product_id, name, size, base_price, sale_price, sort_order";
+  let { data, error } = await run(`${baseColumns}, card_name, card_image`);
+  // Until the card_name/card_image migration is applied, fall back to the old column set so
+  // no listing page breaks.
+  if (error) ({ data, error } = await run(baseColumns));
   if (error) throw error;
-  return (data ?? []) as ProductWithSizes[];
+  return (data ?? []) as unknown as ProductWithSizes[];
 }
 
 /**
