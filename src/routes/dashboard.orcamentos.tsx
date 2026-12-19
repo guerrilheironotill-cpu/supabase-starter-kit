@@ -52,6 +52,7 @@ import { ensureCustomerForApprovedQuote } from "@/lib/customer-conversion";
 import { fetchAttributeTerms } from "@/lib/dashboard-taxonomies";
 import { quoteDiscountAmount, resellerQuantityTable } from "@/lib/commercial-rules";
 import { currentPrice, sizeDisplayLabel, validSalePrice } from "@/lib/products";
+import { sizeDimensions } from "@/lib/size-dimensions";
 import { colorsForFinish, fetchFinishColors } from "@/lib/finish-colors";
 import { FreightQuoteActions } from "@/components/freight-quote-dialog";
 
@@ -1967,10 +1968,17 @@ function NewQuoteDialogImpl({
         finish: typeof item.finish === "string" ? item.finish : undefined,
         custom_finish: typeof item.custom_finish === "string" ? item.custom_finish : undefined,
         // Older quotes stored the extra under custom_* keys.
-        finish_extra: Number(item.finish_extra ?? item.custom_finish_extra) || 0,
+        // Quotes from the site predate stored extras: undefined here means "fill from the catalog".
+        finish_extra:
+          (item.finish_extra ?? item.custom_finish_extra) == null
+            ? undefined
+            : Number(item.finish_extra ?? item.custom_finish_extra) || 0,
         color: typeof item.color === "string" ? item.color : undefined,
         custom_color: typeof item.custom_color === "string" ? item.custom_color : undefined,
-        color_extra: Number(item.color_extra ?? item.custom_color_extra) || 0,
+        color_extra:
+          (item.color_extra ?? item.custom_color_extra) == null
+            ? undefined
+            : Number(item.color_extra ?? item.custom_color_extra) || 0,
         height: item.height == null ? "" : String(item.height),
         width: item.width == null ? "" : String(item.width),
         length: item.length == null ? "" : String(item.length),
@@ -2066,6 +2074,26 @@ function NewQuoteDialogImpl({
     queryFn: fetchProductsForQuote,
   });
 
+  // Catalog items without measures (older quotes) get the ones from their catalog size.
+  useEffect(() => {
+    if (products.length === 0) return;
+    setItems((prev) => {
+      let changed = false;
+      const next = prev.map((item) => {
+        if (item.kind !== "catalog" || !item.size_id) return item;
+        if (item.height?.trim() || item.width?.trim() || item.length?.trim()) return item;
+        const size = products
+          .find((p) => p.id === item.product_id)
+          ?.product_sizes.find((s) => s.id === item.size_id);
+        const dims = size ? sizeDimensions(size) : null;
+        if (!dims) return item;
+        changed = true;
+        return { ...item, ...dims };
+      });
+      return changed ? next : prev;
+    });
+  }, [products]);
+
   const itemsSubtotal = useMemo(
     () => items.reduce((s, it) => s + (Number(it.price) || 0) * (Number(it.quantity) || 0), 0),
     [items],
@@ -2090,6 +2118,31 @@ function NewQuoteDialogImpl({
     queryFn: fetchFinishColors,
     staleTime: 30_000,
   });
+  // Items that came from the site have no stored extras: show the ones the catalog has today.
+  // The price already includes them, so only the displayed extras change, never the price.
+  useEffect(() => {
+    if (finishCatalog.length === 0) return;
+    setItems((prev) => {
+      let changed = false;
+      const next = prev.map((item) => {
+        if (item.kind !== "catalog" || !item.finish) return item;
+        if (item.finish_extra != null && item.color_extra != null) return item;
+        changed = true;
+        const finishExtra =
+          Number(finishCatalog.find((term) => term.name === item.finish)?.extra_price) || 0;
+        return {
+          ...item,
+          finish_extra: item.finish_extra ?? finishExtra,
+          color_extra:
+            item.color_extra ??
+            finishColors.find((r) => r.finish_name === item.finish && r.color_name === item.color)
+              ?.extra_price ??
+            0,
+        };
+      });
+      return changed ? next : prev;
+    });
+  }, [finishCatalog, finishColors]);
   const finishExtraByName = useMemo(
     () => new Map(finishCatalog.map((term) => [term.name, term.extra_price])),
     [finishCatalog],
@@ -3178,7 +3231,10 @@ function NewQuoteDialogImpl({
                                           const priceFromSize = s
                                             ? currentPrice(s) + extras
                                             : it.price;
+                                          // The catalog size already says its measures: carry them over.
+                                          const dims = s ? sizeDimensions(s) : null;
                                           updateItem(idx, {
+                                            ...(dims ?? {}),
                                             size_id: v,
                                             size_name: s
                                               ? sizeDisplayLabel(s, sizeIndex, sizes.length)
