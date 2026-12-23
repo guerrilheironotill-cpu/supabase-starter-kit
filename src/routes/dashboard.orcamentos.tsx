@@ -208,6 +208,9 @@ type ItemDraft = {
   length?: string;
   /** Packed unit weight in kg (used by the freight quote); overrides the catalog weight. */
   weight_kg?: string;
+  /** Extra cost for this item only (ex.: "Impermeabilização especial"); already inside `price`. */
+  extra_label?: string;
+  extra_price?: number;
 };
 
 type QuoteStatus = "rascunho" | "em_aberto" | "aprovado" | "nao_aprovado";
@@ -990,6 +993,8 @@ function StatusSelect({ order }: { order: OrderRow }) {
             width?: number | null;
             length?: number | null;
             weight_kg?: number | null;
+            extra_label?: string | null;
+            extra_price?: number | null;
           }>)
         : [];
       const email = order.customer_email ?? null;
@@ -1110,6 +1115,8 @@ function StatusSelect({ order }: { order: OrderRow }) {
             width: i.width ?? null,
             length: i.length ?? null,
             weight_kg: i.weight_kg ?? null,
+            extra_label: i.extra_label ?? null,
+            extra_price: i.extra_price ?? 0,
           },
         }));
         const { error: iErr } = await supabase
@@ -1409,6 +1416,8 @@ function ShareMenu({
         custom_color?: string | null;
         finish_extra?: number | null;
         color_extra?: number | null;
+        extra_label?: string | null;
+        extra_price?: number | null;
         regular_price?: number | null;
         reseller_table?: boolean;
       }>)
@@ -1509,7 +1518,9 @@ function ShareMenu({
       .map((i) => {
         const finishExtra = Number(i.finish_extra) || 0;
         const colorExtra = Number(i.color_extra) || 0;
-        const extras = finishExtra + colorExtra;
+        const customExtra = Number(i.extra_price) || 0;
+        const customExtraLabel = (i.extra_label ?? "").replace(/</g, "&lt;").trim();
+        const extras = finishExtra + colorExtra + customExtra;
         const unit = Number(i.price) || 0;
         const finishName = i.finish === "Personalizado" ? i.custom_finish || i.finish : i.finish;
         const colorName = i.color === "Personalizado" ? i.custom_color || i.color : i.color;
@@ -1522,6 +1533,10 @@ function ShareMenu({
               }${
                 colorExtra > 0
                   ? `<div class="muted">+ Cor${colorName ? ` (${colorName})` : ""}: ${currency(colorExtra)}</div>`
+                  : ""
+              }${
+                customExtra > 0
+                  ? `<div class="muted">+ ${customExtraLabel || "Extra"}: ${currency(customExtra)}</div>`
                   : ""
               }<div class="muted"><b>= ${currency(unit)}</b></div>`
             : currency(unit);
@@ -1800,6 +1815,8 @@ function ItemPriceBreakdown({
   finishExtra,
   colorLabel,
   colorExtra,
+  extraLabel,
+  extraPrice = 0,
   quantity,
 }: {
   base: number;
@@ -1807,9 +1824,11 @@ function ItemPriceBreakdown({
   finishExtra: number;
   colorLabel?: string;
   colorExtra: number;
+  extraLabel?: string;
+  extraPrice?: number;
   quantity: number;
 }) {
-  const unit = base + finishExtra + colorExtra;
+  const unit = base + finishExtra + colorExtra + extraPrice;
   return (
     <div className="mt-3 rounded-md border border-dashed border-border bg-muted/30 p-3 text-sm">
       <div className="flex justify-between">
@@ -1828,6 +1847,14 @@ function ItemPriceBreakdown({
         <div className="flex justify-between">
           <span className="text-muted-foreground">+ Cor{colorLabel ? ` (${colorLabel})` : ""}</span>
           <span>{currency(colorExtra)}</span>
+        </div>
+      )}
+      {extraPrice > 0 && (
+        <div className="flex justify-between">
+          <span className="text-muted-foreground">
+            + Extra{extraLabel?.trim() ? ` (${extraLabel.trim()})` : ""}
+          </span>
+          <span>{currency(extraPrice)}</span>
         </div>
       )}
       <div className="mt-1 flex justify-between border-t border-border pt-1 font-medium">
@@ -1983,6 +2010,8 @@ function NewQuoteDialogImpl({
         width: item.width == null ? "" : String(item.width),
         length: item.length == null ? "" : String(item.length),
         weight_kg: item.weight_kg == null ? "" : String(item.weight_kg),
+        extra_label: typeof item.extra_label === "string" ? item.extra_label : undefined,
+        extra_price: Number(item.extra_price) > 0 ? Number(item.extra_price) : undefined,
       }))
     : [];
   const [name, setName] = useState(duplicateSource?.customer_name ?? "");
@@ -2267,7 +2296,7 @@ function NewQuoteDialogImpl({
 
   // Catalog items with a chosen size edit regular and promotional prices separately.
   const itemExtras = (it: ItemDraft) =>
-    (Number(it.finish_extra) || 0) + (Number(it.color_extra) || 0);
+    (Number(it.finish_extra) || 0) + (Number(it.color_extra) || 0) + (Number(it.extra_price) || 0);
   const itemRegular = (it: ItemDraft) => it.regular_price ?? it.price;
   const itemPromo = (it: ItemDraft) => (it.price < itemRegular(it) ? it.price : null);
   const catalogPrices = (it: ItemDraft) => {
@@ -2395,6 +2424,8 @@ function NewQuoteDialogImpl({
         width: i.width?.trim() ? Number(i.width) : null,
         length: i.length?.trim() ? Number(i.length) : null,
         weight_kg: i.weight_kg?.trim() ? Number(i.weight_kg) : null,
+        extra_label: i.extra_label?.trim() || null,
+        extra_price: Number(i.extra_price) > 0 ? Number(i.extra_price) : 0,
       }));
 
   const buildMetaPayload = () =>
@@ -3133,6 +3164,7 @@ function NewQuoteDialogImpl({
                                       width: undefined,
                                       length: undefined,
                                       weight_kg: undefined,
+                                      extra_price: undefined,
                                       price: 0,
                                     });
                                   }}
@@ -3162,6 +3194,7 @@ function NewQuoteDialogImpl({
                                               width: undefined,
                                               length: undefined,
                                               weight_kg: undefined,
+                                              extra_price: undefined,
                                               price: 0,
                                             })
                                           }
@@ -3203,6 +3236,7 @@ function NewQuoteDialogImpl({
                                         width: undefined,
                                         length: undefined,
                                         weight_kg: undefined,
+                                        extra_price: undefined,
                                         price: 0,
                                         regular_price: undefined,
                                       })
@@ -3227,7 +3261,8 @@ function NewQuoteDialogImpl({
                                           // Keep the finish/color extras on top of the new size price.
                                           const extras =
                                             (Number(it.finish_extra) || 0) +
-                                            (Number(it.color_extra) || 0);
+                                            (Number(it.color_extra) || 0) +
+                                            (Number(it.extra_price) || 0);
                                           const priceFromSize = s
                                             ? currentPrice(s) + extras
                                             : it.price;
@@ -3427,6 +3462,46 @@ function NewQuoteDialogImpl({
                           </div>
                         )}
                       </div>
+                      <fieldset className="mt-3 rounded-md border border-border bg-background/70 p-3">
+                        <legend className="px-1 text-xs font-medium text-muted-foreground">
+                          Custo extra deste item (opcional)
+                        </legend>
+                        <div className="grid gap-2 sm:grid-cols-[1fr_160px]">
+                          <div>
+                            <Label className="text-xs">Descrição do extra</Label>
+                            <Input
+                              placeholder="Ex.: Impermeabilização especial"
+                              value={it.extra_label ?? ""}
+                              onChange={(e) => updateItem(idx, { extra_label: e.target.value })}
+                            />
+                          </div>
+                          <div>
+                            <Label className="text-xs">Valor do extra (R$)</Label>
+                            <Input
+                              type="number"
+                              min={0}
+                              step="0.01"
+                              placeholder="0,00"
+                              value={it.extra_price ?? ""}
+                              onChange={(e) => {
+                                const next = Math.max(0, money2(Number(e.target.value) || 0));
+                                const previous = Number(it.extra_price) || 0;
+                                updateItem(idx, {
+                                  extra_price: next > 0 ? next : undefined,
+                                  price: Math.max(
+                                    0,
+                                    money2((Number(it.price) || 0) - previous + next),
+                                  ),
+                                  regular_price:
+                                    it.regular_price == null
+                                      ? undefined
+                                      : Math.max(0, money2(it.regular_price - previous + next)),
+                                });
+                              }}
+                            />
+                          </div>
+                        </div>
+                      </fieldset>
                       <ItemPriceBreakdown
                         base={baseOf(it, it.price)}
                         finishLabel={
@@ -3437,6 +3512,8 @@ function NewQuoteDialogImpl({
                           it.color === "Personalizado" ? it.custom_color || it.color : it.color
                         }
                         colorExtra={Number(it.color_extra) || 0}
+                        extraLabel={it.extra_label}
+                        extraPrice={Number(it.extra_price) || 0}
                         quantity={Number(it.quantity) || 0}
                       />
                       <label className="mt-3 flex cursor-pointer items-start gap-2 text-sm">
