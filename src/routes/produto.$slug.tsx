@@ -24,6 +24,7 @@ import {
   DialogFooter,
 } from "@/components/ui/dialog";
 import { ProductRelatedSection } from "@/components/ProductRelatedSection";
+import { ProductFeatureImage } from "@/components/product-feature-image";
 import {
   AvailableColorsSection,
   AvailableFinishesSection,
@@ -785,6 +786,7 @@ function ProductPage() {
         </div>
       </section>
 
+      <ProductFeatureImage slug={p.slug} name={p.name} />
       <AvailableFinishesSection availableNames={finishes.map((finish) => finish.name)} />
       <AvailableColorsSection availableNames={finishColorNames} />
 
